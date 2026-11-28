@@ -631,8 +631,29 @@ namespace Monster
                 return;
             }
 
+            // C키를 누리면 선택한 기술을 확정합니다.
+            if (Input.GetKeyDown(KeyCode.C) == true)
+            {
+                PokemonSkillInfo selectedSkill = GetFightSkill(mSelectedIndex);
+
+                if (selectedSkill == null || selectedSkill.CurrentPP <= 0)
+                {
+                    return;
+                }
+
+                if (mBattleProcedure == null)
+                {
+                    return;
+                }
+
+                mBattleProcedure.SelectPlayerSkill(selectedSkill);
+
+                return;
+            }
+
             // 방향키로 이동할 때 같은 행 또는 같은 열의 기술만 선택합니다.
             int nextIndex = mSelectedSkillIndex;
+
             if (Input.GetKeyDown(KeyCode.LeftArrow) && nextIndex % 2 == 1)
             {
                 nextIndex--;

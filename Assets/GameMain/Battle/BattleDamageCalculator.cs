@@ -18,7 +18,7 @@ namespace Monster
         static BattleDamageCalculator()
         {
             // 노말 타입 공격입니다.
-            Add("Normal", "Rock Steal", 0.5f);
+            Add("Normal", "Rock Steel", 0.5f);
             Add("Normal", "Ghost", 0f);
 
             // 불꽃, 물, 전기 타입 공격입니다.
@@ -43,14 +43,19 @@ namespace Monster
             Add("Fighting", "Poison Flying Psychic Bug Fairy", 0.5f);
             Add("Fighting", "Ghost", 0f);
 
-            // 독, 비행, 에스퍼 타입 공격입니다.
+            // 독 타입 공격입니다.
             Add("Poison", "Grass Fairy", 2f);
             Add("Poison", "Poison Ground Rock Ghost", 0.5f);
             Add("Poison", "Steel", 0f);
 
+            // [추가] 땅 타입 공격입니다.
+            Add("Ground", "Fire Electric Poison Rock Steel", 2f);
+            Add("Ground", "Grass Bug", 0.5f);
+            Add("Ground", "Flying", 0f);
+
+            // 비행, 에스퍼 타입 공격입니다.
             Add("Flying", "Grass Fighting Bug", 2f);
-            Add("Flying", "Psychic Steel", 0.5f);
-            Add("Psychic", "Dark", 0f);
+            Add("Flying", "Electric Rock Steel", 0.5f);
 
             Add("Psychic", "Fighting Poison", 2f);
             Add("Psychic", "Psychic Steel", 0.5f);
@@ -75,7 +80,7 @@ namespace Monster
             Add("Dark", "Psychic Ghost", 2f);
             Add("Dark", "Fighting Dark Fairy", 0.5f);
 
-            Add("Steel", "Psychic Ghost", 2f);
+            Add("Steel", "Ice Rock Fairy", 2f);
             Add("Steel", "Fire Water Electric Steel", 0.5f);
 
             Add("Fairy", "Fighting Dragon Dark", 2f);

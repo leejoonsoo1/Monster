@@ -2,9 +2,10 @@ using System.Collections.Generic;
 
 namespace Monster
 {
-    // 포켓몬의 속성(타입)을 정의합니다.
+    // JSON에 기록된 포켓몬 타입을 정의합니다.
     public enum EPokemonType
     {
+        // 타입이 없거나 JSON에서 읽을 수 없는 경우에 사용합니다.
         None = 0,
         Normal,
         Fire,
@@ -20,35 +21,24 @@ namespace Monster
         Bug,
         Rock,
         Ghost,
-        Dragon
+        Dragon,
+        Dark,
+        Steel,
+        Fairy
     }
 
     // 포켓몬의 기본 정보 및 능력치를 관리합니다.
     public class  PokemonData
     {
-        // 포켓몬의 도감 번호입니다.
         public int PokemonId    { get; private set; }
-
-        // 포켓몬의 이름입니다.
         public string Name      { get; private set; }
-
-        // 포켓몬의 현재 레벨입니다.
         public int Level        { get; private set; }
-
-        // 포켓몬의 첫 번째 타입입니다.
         public EPokemonType PrimaryType     { get; private set; }
-        
-        // 단일 타입 포켓몬은 None을 사용합니다.
         public EPokemonType SecondaryType   { get; private set; }
-
-        // 포켓몬의 체력입니다.
         public int MaxHP        { get; private set; }
         public int CurrentHP    { get; private set; }
-
-        // 포켓몬의 공격력입니다.
         public int Attack       { get; private set; }
         public int Action       { get; private set; }
-
         public int Defense      { get; private set; }
         public int SpAttack     { get; private set; }
         public int SpDefense    { get; private set; }
@@ -57,7 +47,7 @@ namespace Monster
         // 현재 포켓몬이 사용할 수 있는 기술을 JSON에 등록된 순서로 보관합니다.
         public IReadOnlyList<PokemonSkillInfo> Skills { get; private set; }
 
-        // 포켓몬 기본 데이터를 초기화합니다.
+        // JSON에서 읽은 정보로 포켓몬 개체의 전투 데이터를 초기화합니다.
         public PokemonData(PokemonInfo pokemonInfo)
         {
             if (pokemonInfo == null)
@@ -69,7 +59,7 @@ namespace Monster
             Name        = pokemonInfo.Name;
             Level       = pokemonInfo.Level;
 
-            // 포켓몬 타입을 문자열에서 enum으로 변환합니다.
+            // 대소문자 구분 없이 타입을 읽고, 변환할 수 없는 경우 None을 사용합니다.
             EPokemonType primaryType;
             EPokemonType secondaryType;
 
@@ -91,6 +81,7 @@ namespace Monster
                 SecondaryType = EPokemonType.None;
             }
 
+            // 최대 체력은 0 이상이며, 현재 체력은 최대 체력 범위로 제한합니다.
             MaxHP       = System.Math.Max(0, pokemonInfo.MaxHP);
             CurrentHP   = System.Math.Clamp(pokemonInfo.CurrentHP, 0, MaxHP);
 
@@ -110,7 +101,7 @@ namespace Monster
                 Skills = System.Array.Empty<PokemonSkillInfo>();
             }
 
-            // JSON 원본 기술과 PP를 개체별로 복사합니다.
+            // 전투 중 PP가 바뀌어도 원본 데이터와 다른 개체에 영향을 주지 않도록 기술을 복사합니다.
             PokemonSkillInfo[] originalSkills;
 
             if (pokemonInfo.Skills == null)
@@ -130,6 +121,7 @@ namespace Monster
 
                 if (skill == null)
                 {
+                    // 메뉴에서 기술 순서가 밀리지 않도록 빈 슬롯을 유지합니다.
                     continue;
                 }
 
@@ -149,7 +141,7 @@ namespace Monster
             Skills = ownedSkills;
         }
 
-        // 포켓몬의 현재 체력을 변경합니다.
+        // 받은 체력 값을 0에서 최대 체력 사이로 제한해 저장합니다.
         public void SetHP(int hp)
         {
             CurrentHP = System.Math.Clamp(hp, 0, MaxHP);

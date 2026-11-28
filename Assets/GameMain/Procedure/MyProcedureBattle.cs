@@ -1,4 +1,5 @@
 using GameFramework.Event;
+using GameFramework.UI;
 using UnityEngine;
 using UnityGameFramework.Runtime;
 
@@ -24,6 +25,16 @@ namespace Monster
         private UIComponent mUIComponent;
         private BattlePokemonSpawner mPokemonSpawner;
 
+        // 플레이어가 선택한 기술입니다.
+        private PokemonSkillInfo mSelectedPlayerSkill;
+
+        // 적 포켓몬이 선택한 기술입니다.
+        private PokemonSkillInfo mSelectedenemySkill;
+
+        // 선공 및 후공 포켓몬입니다.
+        private PokemonData mFirstAttacker;
+        private PokemonData mSecondAttacker;
+
         // 현재 테스트용 상대 포켓몬의 도감 번호입니다.
         private int mEnemyPokemonId = 133;
 
@@ -37,6 +48,9 @@ namespace Monster
         private bool mBattleFinished    = false;
         private bool mPokemonSpawnRequested = false;
 
+        // 현재 전투 텀이 진행 중인지 확인합니다.
+        private bool mIsTurnInProgress      = false;
+
         public override bool UseNativeDialog => false;
 
         protected override void OnEnter(ProcedureOwner procedureOwner)
@@ -49,6 +63,11 @@ namespace Monster
             mSceneLoaded            = false;
             mBattleFinished         = false;
             mPokemonSpawnRequested  = false;
+            mIsTurnInProgress       = false;
+            mSelectedPlayerSkill    = null;
+            mSelectedenemySkill     = null;
+            mFirstAttacker          = null;
+            mSecondAttacker         = null;
 
             // 현재 열려 있는 Battle Background UI의 SerialId를 초기화합니다
             mBattleBackgroundSerialId   = 0;
@@ -203,6 +222,12 @@ namespace Monster
                 battleUI.SetPokemonStatus(enemyStats, playerStats);
             }
 
+            // 플레이어의 기술이 확정되면 전투 턴을 시작합니다.
+            if (battleUI != null && battleUI.IsEscapePlaying != true)
+            {
+                TryStartBattleTurn(playerStats, enemyStats);
+            }
+
             if (Input.GetKeyDown(KeyCode.T) == true)
             {
                 PokemonData firstAttacker = DetermineFirstAttacker(playerStats, enemyStats);
@@ -220,6 +245,32 @@ namespace Monster
             if (playerStats == null || enemyStats == null)
             {
                 return null;
+            }
+
+            // 양측 모두 샤용할 기술이 없는 경우입니다.
+            if (mSelectedPlayerSkill == null && mSelectedenemySkill == null)
+            {
+                return null;
+            }
+
+            // 한쪽만 사용할 기술이 있는 경우입니다.
+            if (mSelectedPlayerSkill == null)
+            {
+                return enemyStats;
+            }
+            else if (mSelectedenemySkill == null)
+            {
+                return playerStats;
+            }
+
+            // 기술 우선도를 비교합니다.
+            if (mSelectedPlayerSkill.Priority > mSelectedenemySkill.Priority)
+            {
+                return playerStats;
+            }
+            else if (mSelectedPlayerSkill.Priority < mSelectedenemySkill.Priority)
+            {
+                return enemyStats;
             }
 
             // 스피드가 높은 포켓몬이 선공합니다.
@@ -617,5 +668,198 @@ namespace Monster
 
             mBattleFinished = true;
         }
+
+        // 플레이어가 선택한 기술을 저장합니다.
+        public void SelectPlayerSkill(PokemonSkillInfo skill)
+        {
+            if (skill == null || skill.CurrentPP <= 0)
+            {
+                return;
+            }
+
+            if (mBattleFinished == true)
+            {
+                return;
+            }
+
+            // 이미 기술을 확정했다면 중복 선택을 방지합니다.
+            if (mSelectedPlayerSkill != null)
+            {
+                return;
+            }
+
+            mSelectedPlayerSkill = skill;
+
+            Log.Info($"플레이어 선택 기술 : {mSelectedPlayerSkill.Name}");
+        }
+
+        // 양측 포켓몬의 기술을 확정하고 전투 턴을 시작합니다.
+        private void TryStartBattleTurn(PokemonData playerStats, PokemonData enemyStats)
+        {
+            if (mBattleFinished == true || mIsTurnInProgress == true)
+            {
+                return;
+            }
+
+            if (playerStats == null || enemyStats == null)
+            {
+                return;
+            }
+
+            if (playerStats.CurrentHP <= 0 || enemyStats.CurrentHP <= 0)
+            {
+                return;
+            }
+
+            // 플레이어가 기술을 선택할 때까지 대기합니다.
+            if (mSelectedPlayerSkill == null)
+            {
+                return;
+            }
+
+            BattleEnemyAI enemyAI = GameEntry.GetComponent<BattleEnemyAI>();
+
+            if (enemyAI == null)
+            {
+                Log.Error("BattleEnemyAI를 찾을 수 없습니다.");
+
+                mSelectedPlayerSkill = null;
+
+                return;
+            }
+
+            // 적 포켓몬이 사용할 기술을 선택합니다.
+            mSelectedenemySkill = enemyAI.SelectSkill(enemyStats);
+
+            // 선공 포켓몬을 결정합니다.
+            mFirstAttacker = DetermineFirstAttacker(playerStats, enemyStats);
+
+            if (mFirstAttacker == null)
+            {
+                return;
+            }
+
+            // 후공 포켓몬을 결정합니다.
+            if (mFirstAttacker == playerStats)
+            {
+                mSecondAttacker = enemyStats;
+            }
+            else
+            {
+                mSecondAttacker = playerStats;
+            }
+
+            // 전투 턴의 중복 실행을 방지합니다.
+            mIsTurnInProgress = true;
+
+            Log.Info("전투 턴 시작");
+            Log.Info($"아군 선택 기술 : {mSelectedPlayerSkill.Name}");
+
+            if (mSelectedenemySkill != null)
+            {
+                Log.Info($"적군 선택 기술 : {mSelectedenemySkill.Name}");
+            }
+            else
+            {
+                Log.Info("적군이 사용할 수 있는 공격 기술이 없습니다.");
+            }
+
+            // 공격 순서를 출력합니다.
+            Log.Info($"선공 포켓몬 : {mFirstAttacker.Name}");
+            Log.Info($"후공 포켓몬 : {mSecondAttacker.Name}");
+
+            ExecuteBattleTurn(playerStats, enemyStats);
+        }
+
+        // 결정된 공격 순서에 따라 전투를 진행합니다.
+        private void ExecuteBattleTurn(PokemonData playerStats, PokemonData enemyStats)
+        {
+            if (mFirstAttacker == null || mSecondAttacker == null)
+            {
+                return;
+            }
+
+            PokemonSkillInfo firstSkill     = null;
+            PokemonSkillInfo secondSkill    = null;
+
+            // 선공 및 후공 포켓몬의 기술을 가져옵니다.
+            if (mFirstAttacker == playerStats)
+            {
+                firstSkill  = mSelectedPlayerSkill;
+                secondSkill = mSelectedenemySkill;
+            }
+            else
+            {
+                firstSkill  = mSelectedenemySkill;
+                secondSkill = mSelectedPlayerSkill;
+            }
+
+            // 선공 포켓몬의 공격을 실행합니다.
+            ExecuteAttack(mFirstAttacker, mSecondAttacker, firstSkill);
+            
+            // 후공 포켓몬이 쓰러졌다면 공격하지 않습니다.
+            if (mSecondAttacker.CurrentHP <= 0)
+            {
+                return;
+            }
+
+            // 포켓몬의 공격을 실행합니다.
+            ExecuteAttack(mSecondAttacker, mFirstAttacker, secondSkill);
+        }
+
+        // 선택한 기술을 사용하여 상대 포켓몬을 공격합니다.
+        private void ExecuteAttack(PokemonData attacker, PokemonData defender, PokemonSkillInfo skill)
+        {
+            if (attacker == null || defender == null || skill == null)
+            {
+                return;
+            }
+
+            if (attacker.CurrentHP <= 0 || defender.CurrentHP <= 0)
+            {
+                return;
+            }
+
+            if (skill.CurrentPP <= 0 || skill.Power <= 0)
+            {
+                return;
+            }
+
+            BattleDamageCalculator calculator = GameEntry.GetComponent<BattleDamageCalculator>();
+
+            if (calculator == null)
+            {
+                Log.Error("BattleDamageCalculator를 찾을 수 없습니다.");
+
+                return;
+            }
+
+            // 기술의 PP를 차감합니다.
+            skill.CurrentPP--;
+
+            Log.Info($"{attacker.Name}의 {skill.Name}");
+
+            // 명중 여부를 판정합니다.
+            bool isHit = calculator.IsHit(skill.Accuracy);
+
+            if (isHit != true)
+            {
+                Log.Info("공격이 빗나갔습니다.");
+
+                return;
+            }
+
+            // 데미지를 계산합니다.
+            float typeMultiplier = 0f;
+
+            int previousHP = defender.CurrentHP;
+            int calculatedDamage = calculator.CalculateDamage(attacker, defender, skill, out typeMultiplier);
+
+            // 데미지를 적용합니다.
+            defender.SetHP(previousHP - calculatedDamage);
+
+            int damage = previousHP - defender.CurrentHP;
+
+
     }
 }
