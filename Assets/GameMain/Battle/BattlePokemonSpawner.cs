@@ -9,6 +9,7 @@ namespace Monster
     public class BattlePokemonSpawner : GameFrameworkComponent
     {
         private const string mEntityGroupName = "BattlePokemon";
+        private const int mPikachuPokemonId = 25;
 
         // 포켓몬 번호와 아군용 프리팹 주소를 연결합니다.
         [Serializable]
@@ -177,6 +178,12 @@ namespace Monster
             // 필드에 저장한 번호를 상대 포켓몬의 생성 데이터에 전달합니다.
             SpawnPokemon(new BattlePokemonData(EnemyEntityId, enemyPokemon.PokemonId, enemyPosition, null, true, mPokemonScale, enemyPokemon), enemyPosition, mEnemyPokemonAssetName);
 
+            // 이전 전투에서 기절한 피카츄는 다음 출전 직전에 체력을 모두 회복합니다.
+            if (playerPokemon.PokemonId == mPikachuPokemonId && playerPokemon.CurrentHP <= 0)
+            {
+                playerPokemon.SetHP(playerPokemon.MaxHP);
+            }
+
             // 아군 포켓몬은 고정 ID 대신 파티의 포켓몬 ID를 사용합니다.
             SpawnPokemon(new BattlePokemonData(PlayerEntityId, playerPokemon.PokemonId, playerPosition, null, false, mPokemonScale, playerPokemon), playerPosition, playerAssetName);
 
@@ -243,7 +250,7 @@ namespace Monster
             }
 
             // 기존 피카츄 프리팹 연결은 그대로 사용합니다.
-            if (pokemonId == 25)
+            if (pokemonId == mPikachuPokemonId)
             {
                 return mPlayerPokemonAssetName;
             }

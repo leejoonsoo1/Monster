@@ -1,5 +1,4 @@
 using GameFramework.Event;
-using GameFramework.UI;
 using UnityEngine;
 using UnityGameFramework.Runtime;
 
@@ -7,6 +6,15 @@ using ProcedureOwner = GameFramework.Fsm.IFsm<GameFramework.Procedure.IProcedure
 
 namespace Monster
 {
+    public enum EBattleStateType
+    {
+        WaitingForCommand,
+        SkillSelected,
+        WaitingForEnemyMessage,
+        BattleEndPending,
+        EnemyAttackPending
+    }
+
     public class MyProcedureBattle : MyProcedureBase
     {
         private const string mBattleSceneAssetName = "Assets/Scenes/Battle.unity";
@@ -28,13 +36,6 @@ namespace Monster
         // 플레이어가 선택한 기술입니다.
         private PokemonSkillInfo mSelectedPlayerSkill;
 
-        // 적 포켓몬이 선택한 기술입니다.
-        private PokemonSkillInfo mSelectedenemySkill;
-
-        // 선공 및 후공 포켓몬입니다.
-        private PokemonData mFirstAttacker;
-        private PokemonData mSecondAttacker;
-
         // 현재 테스트용 상대 포켓몬의 도감 번호입니다.
         private int mEnemyPokemonId = 133;
 
@@ -44,14 +45,23 @@ namespace Monster
         // 현재 열려 있는 공통 Battle UI의 SerialId입니다.
         private int mBattleUISerialId = 0;
 
+        // 현재 전투 상태입니다.
+        private EBattleStateType mBattleState = EBattleStateType.WaitingForCommand;
+
         private bool mSceneLoaded       = false;
         private bool mBattleFinished    = false;
         private bool mPokemonSpawnRequested = false;
 
-        // 현재 전투 텀이 진행 중인지 확인합니다.
-        private bool mIsTurnInProgress      = false;
-
         public override bool UseNativeDialog => false;
+
+        // 전투 명령 입력 가능 여부입니다.
+        internal bool CanAcceptBattleInput
+        {
+            get
+            {
+                return mBattleFinished != true && mBattleState == EBattleStateType.WaitingForCommand;
+            }
+        }
 
         protected override void OnEnter(ProcedureOwner procedureOwner)
         {
@@ -63,11 +73,8 @@ namespace Monster
             mSceneLoaded            = false;
             mBattleFinished         = false;
             mPokemonSpawnRequested  = false;
-            mIsTurnInProgress       = false;
+
             mSelectedPlayerSkill    = null;
-            mSelectedenemySkill     = null;
-            mFirstAttacker          = null;
-            mSecondAttacker         = null;
 
             // 현재 열려 있는 Battle Background UI의 SerialId를 초기화합니다
             mBattleBackgroundSerialId   = 0;
@@ -83,6 +90,9 @@ namespace Monster
 
             // GameFramework의 UIComponent를 가져옵니다.
             mUIComponent        = GameEntry.GetComponent<UIComponent>();
+
+            // 전투 상태를 초기화합니다.
+            mBattleState        = EBattleStateType.WaitingForCommand;
 
             // EventComponent를 찾지 못했다면 이벤트를 처리를 할 수 없으므로 종료합니다.
             if (mEventComponent == null)
@@ -197,149 +207,79 @@ namespace Monster
         // </summary>
         private void UpdateBattlePokemon()
         {
-            if (mPokemonSpawner == null)
+            if (mPokemonSpawner == null || mUIComponent == null)
             {
                 return;
             }
 
             EntityComponent entityComponent = GameEntry.GetComponent<EntityComponent>();
-            int enemyEntityId               = mPokemonSpawner.EnemyEntityId;
 
-            PokemonData enemyStats          = GetBattlePokemonStats(entityComponent, enemyEntityId);
-            PokemonData playerStats         = GetBattlePokemonStats(entityComponent, mPokemonSpawner.PlayerEntityId);
-
-            BattleUI battleUI               = mUIComponent.GetUIForm(mBattleUISerialId)?.Logic as BattleUI;
-
-            // 도망 메시지가 표시되는 동안에는 D키 테스트로 배틀이 먼저 종료되지 않게 합니다.
-            if (enemyStats != null && (battleUI == null || !battleUI.IsEscapePlaying))
+            if (entityComponent == null)
             {
-                UpdateEnemyPokemon(entityComponent, enemyEntityId, enemyStats, Input.GetKeyDown(KeyCode.D));
+                return;
             }
 
-            // UI와 엔티티의 로딩 순서에 관계없이 준비된 포켓몬부터 표시합니다.
-            if (battleUI != null)
+            int enemyEntityId   = mPokemonSpawner.EnemyEntityId;
+            int playerEntityId  = mPokemonSpawner.PlayerEntityId;
+
+            BattlePokemon enemyPokemon  = entityComponent.GetEntity(enemyEntityId)?.Logic as BattlePokemon;
+            BattlePokemon playerPokemon = entityComponent.GetEntity(playerEntityId)?.Logic as BattlePokemon;
+            PokemonData enemyStats       = enemyPokemon?.PokemonData?.Stats;
+            PokemonData playerStats      = playerPokemon?.PokemonData?.Stats;
+
+            BattleUI battleUI       = mUIComponent.GetUIForm(mBattleUISerialId)?.Logic as BattleUI;
+
+            // BattleUI가 열릴 때까지 상태창 갱신을 기다립니다.
+            if (battleUI == null)
             {
-                battleUI.SetPokemonStatus(enemyStats, playerStats);
+                return;
             }
 
-            // 플레이어의 기술이 확정되면 전투 턴을 시작합니다.
-            if (battleUI != null && battleUI.IsEscapePlaying != true)
+            // 준비된 포켓몬의 이름, 체력, 기술을 UI에 전달합니다.
+            battleUI.SetPokemonStatus(enemyStats, playerStats);
+
+            // 공격 동작과 메시지가 모두 끝날 때까지 다음 차례를 기다립니다.
+            if (enemyPokemon?.IsAttackPlaying == true || playerPokemon?.IsAttackPlaying == true)
             {
-                TryStartBattleTurn(playerStats, enemyStats);
+                return;
             }
 
-            if (Input.GetKeyDown(KeyCode.T) == true)
+            if (battleUI.IsIntroPlaying == true || battleUI.IsEscapePlaying == true || battleUI.IsBattleMessagePlaying == true)
             {
-                PokemonData firstAttacker = DetermineFirstAttacker(playerStats, enemyStats);
-
-                if (firstAttacker != null)
-                {
-                    Log.Info($"선공 포켓몬 : {firstAttacker.Name}");
-                }
-            }
-        }
-
-        // 선공 포켓몬을 결정합니다.
-        private PokemonData DetermineFirstAttacker(PokemonData playerStats, PokemonData enemyStats)
-        {
-            if (playerStats == null || enemyStats == null)
-            {
-                return null;
+                return;
             }
 
-            // 양측 모두 샤용할 기술이 없는 경우입니다.
-            if (mSelectedPlayerSkill == null && mSelectedenemySkill == null)
+            // 기절 메시지가 끝나면 필드로 돌아갑니다.
+            if (mBattleState == EBattleStateType.BattleEndPending)
             {
-                return null;
-            }
-
-            // 한쪽만 사용할 기술이 있는 경우입니다.
-            if (mSelectedPlayerSkill == null)
-            {
-                return enemyStats;
-            }
-            else if (mSelectedenemySkill == null)
-            {
-                return playerStats;
-            }
-
-            // 기술 우선도를 비교합니다.
-            if (mSelectedPlayerSkill.Priority > mSelectedenemySkill.Priority)
-            {
-                return playerStats;
-            }
-            else if (mSelectedPlayerSkill.Priority < mSelectedenemySkill.Priority)
-            {
-                return enemyStats;
-            }
-
-            // 스피드가 높은 포켓몬이 선공합니다.
-            if (playerStats.Speed > enemyStats.Speed)
-            {
-                return playerStats;
-            }
-            else if (playerStats.Speed < enemyStats.Speed)
-            {
-                return enemyStats;
-            }
-            else
-            {
-                // 스피드가 같으면 무작위로 선공을 결정합니다.
-                if (Random.Range(0, 2) == 0)
-                {
-                    return playerStats;
-                }
-                else
-                {
-                    return enemyStats;
-                }
-            }
-        }
-
-        // 스포너가 발급한 Entity ID로 현재 전투 중인 포켓몬의 능력치를 찾습니다.
-        private static PokemonData GetBattlePokemonStats(EntityComponent entityComponent, int entityId)
-        {
-            if (entityComponent == null || entityId == 0)
-            {
-                return null;
-            }
-
-            BattlePokemon pokemon = entityComponent.GetEntity(entityId)?.Logic as BattlePokemon;
-
-            if (pokemon == null)
-            {
-                return null;
-            }
-
-            if (pokemon.PokemonData == null)
-            {
-                return null;
-            }
-
-            return pokemon.PokemonData.Stats;
-        }
-
-        // D키로 적의 체력을 5 줄이고, 체력이 0이면 기존 배틀 종료 흐름을 실행합니다.
-        private void UpdateEnemyPokemon(EntityComponent entityComponent, int enemyEntityId, PokemonData enemyStats, bool damageEnemy)
-        {
-            if (damageEnemy)
-            {
-                // 적 포켓몬 체력 5 감소. SetHP에서 0 미만이 되지 않도록 제한합니다.
-                enemyStats.SetHP(enemyStats.CurrentHP - 5);
-
-                Log.Info($"{enemyStats.Name} HP : {enemyStats.CurrentHP}/{enemyStats.MaxHP}");
-            }
-
-            // 적 체력이 0 이하면 숨긴 뒤 기존 종료 흐름으로 필드 위치를 복원합니다.
-            if (enemyStats.CurrentHP <= 0)
-            {
-                Log.Info($"{enemyStats.Name} 쓰러짐");
-
-                // 적을 먼저 회수하고 종료를 요청합니다.
-                // 이후 OnUpdate의 Main 전환과 OnLeave의 UI/Entity 정리가 이어집니다.
-                entityComponent.HideEntity(enemyEntityId);
-
                 FinishBattle();
+
+                return;
+            }
+
+            // 기절한 포켓몬이 있으면 다음 공격을 진행하지 않습니다.
+            if (playerStats == null || enemyStats == null || CheckFaintedPokemon(playerStats, enemyStats))
+            {
+                return;
+            }
+
+            // 플레이어가 먼저 행동하고, 각 공격의 메시지가 끝날 때까지 기다립니다.
+            switch (mBattleState)
+            {
+                case EBattleStateType.SkillSelected:
+                    mBattleState = EBattleStateType.EnemyAttackPending;
+                    ExecuteAttack(playerPokemon, enemyPokemon, mSelectedPlayerSkill);
+                    break;
+
+                case EBattleStateType.EnemyAttackPending:
+                    mBattleState = EBattleStateType.WaitingForEnemyMessage;
+                    ExecuteEnemyAttack(enemyPokemon, playerPokemon);
+                    break;
+
+                case EBattleStateType.WaitingForEnemyMessage:
+                    // 상대의 마지막 메시지가 끝났으므로 다음 명령을 받습니다.
+                    CompleteBattleTurn();
+                    break;
             }
         }
 
@@ -418,9 +358,9 @@ namespace Monster
             mBattleBackgroundSerialId   = 0;
             mBattleUISerialId           = 0;
 
-            mEventComponent             = null;
-            mSceneComponent             = null;
-            mUIComponent                = null;
+            mEventComponent = null;
+            mSceneComponent = null;
+            mUIComponent    = null;
 
             base.OnLeave(procedureOwner, isShutdown);
         }
@@ -682,152 +622,57 @@ namespace Monster
                 return;
             }
 
-            // 이미 기술을 확정했다면 중복 선택을 방지합니다.
-            if (mSelectedPlayerSkill != null)
+            // 명령 대기 상태에서만 기술을 선택할 수 있습니다.
+            if (mBattleState != EBattleStateType.WaitingForCommand)
             {
                 return;
             }
 
             mSelectedPlayerSkill = skill;
 
+            // 기술 선택 완료 상태로 변경합니다.
+            mBattleState = EBattleStateType.SkillSelected;
+
             Log.Info($"플레이어 선택 기술 : {mSelectedPlayerSkill.Name}");
         }
 
-        // 양측 포켓몬의 기술을 확정하고 전투 턴을 시작합니다.
-        private void TryStartBattleTurn(PokemonData playerStats, PokemonData enemyStats)
+        // 상대 차례에 사용할 기술을 선택하고 플레이어에게 적용합니다.
+        private void ExecuteEnemyAttack(BattlePokemon enemyPokemon, BattlePokemon playerPokemon)
         {
-            if (mBattleFinished == true || mIsTurnInProgress == true)
-            {
-                return;
-            }
-
-            if (playerStats == null || enemyStats == null)
-            {
-                return;
-            }
-
-            if (playerStats.CurrentHP <= 0 || enemyStats.CurrentHP <= 0)
-            {
-                return;
-            }
-
-            // 플레이어가 기술을 선택할 때까지 대기합니다.
-            if (mSelectedPlayerSkill == null)
-            {
-                return;
-            }
-
             BattleEnemyAI enemyAI = GameEntry.GetComponent<BattleEnemyAI>();
 
             if (enemyAI == null)
             {
                 Log.Error("BattleEnemyAI를 찾을 수 없습니다.");
 
-                mSelectedPlayerSkill = null;
-
                 return;
             }
 
-            // 적 포켓몬이 사용할 기술을 선택합니다.
-            mSelectedenemySkill = enemyAI.SelectSkill(enemyStats);
-
-            // 선공 포켓몬을 결정합니다.
-            mFirstAttacker = DetermineFirstAttacker(playerStats, enemyStats);
-
-            if (mFirstAttacker == null)
+            PokemonData enemyStats = enemyPokemon.PokemonData.Stats;
+            PokemonSkillInfo enemySkill = enemyAI.SelectSkill(enemyStats);
+            if (enemySkill == null)
             {
+                AddBattleMessage($"{enemyStats.Name}은(는) 사용할 수 있는 기술이 없다!");
                 return;
             }
 
-            // 후공 포켓몬을 결정합니다.
-            if (mFirstAttacker == playerStats)
-            {
-                mSecondAttacker = enemyStats;
-            }
-            else
-            {
-                mSecondAttacker = playerStats;
-            }
-
-            // 전투 턴의 중복 실행을 방지합니다.
-            mIsTurnInProgress = true;
-
-            Log.Info("전투 턴 시작");
-            Log.Info($"아군 선택 기술 : {mSelectedPlayerSkill.Name}");
-
-            if (mSelectedenemySkill != null)
-            {
-                Log.Info($"적군 선택 기술 : {mSelectedenemySkill.Name}");
-            }
-            else
-            {
-                Log.Info("적군이 사용할 수 있는 공격 기술이 없습니다.");
-            }
-
-            // 공격 순서를 출력합니다.
-            Log.Info($"선공 포켓몬 : {mFirstAttacker.Name}");
-            Log.Info($"후공 포켓몬 : {mSecondAttacker.Name}");
-
-            ExecuteBattleTurn(playerStats, enemyStats);
-        }
-
-        // 결정된 공격 순서에 따라 전투를 진행합니다.
-        private void ExecuteBattleTurn(PokemonData playerStats, PokemonData enemyStats)
-        {
-            if (mFirstAttacker == null || mSecondAttacker == null)
-            {
-                return;
-            }
-
-            PokemonSkillInfo firstSkill     = null;
-            PokemonSkillInfo secondSkill    = null;
-
-            // 선공 및 후공 포켓몬의 기술을 가져옵니다.
-            if (mFirstAttacker == playerStats)
-            {
-                firstSkill  = mSelectedPlayerSkill;
-                secondSkill = mSelectedenemySkill;
-            }
-            else
-            {
-                firstSkill  = mSelectedenemySkill;
-                secondSkill = mSelectedPlayerSkill;
-            }
-
-            // 선공 포켓몬의 공격을 실행합니다.
-            ExecuteAttack(mFirstAttacker, mSecondAttacker, firstSkill);
-            
-            // 후공 포켓몬이 쓰러졌다면 공격하지 않습니다.
-            if (mSecondAttacker.CurrentHP <= 0)
-            {
-                return;
-            }
-
-            // 포켓몬의 공격을 실행합니다.
-            ExecuteAttack(mSecondAttacker, mFirstAttacker, secondSkill);
+            ExecuteAttack(enemyPokemon, playerPokemon, enemySkill);
         }
 
         // 선택한 기술을 사용하여 상대 포켓몬을 공격합니다.
-        private void ExecuteAttack(PokemonData attacker, PokemonData defender, PokemonSkillInfo skill)
+        private void ExecuteAttack(BattlePokemon attackerPokemon, BattlePokemon defenderPokemon, PokemonSkillInfo skill)
         {
-            if (attacker == null || defender == null || skill == null)
+            if (skill == null || skill.CurrentPP <= 0)
             {
                 return;
             }
 
-            if (attacker.CurrentHP <= 0 || defender.CurrentHP <= 0)
-            {
-                return;
-            }
-
-            if (skill.CurrentPP <= 0 || skill.Power <= 0)
-            {
-                return;
-            }
+            PokemonData attacker = attackerPokemon.PokemonData.Stats;
+            PokemonData defender = defenderPokemon.PokemonData.Stats;
 
             BattleDamageCalculator calculator = GameEntry.GetComponent<BattleDamageCalculator>();
 
-            if (calculator == null)
+            if (skill.Power > 0 && calculator == null)
             {
                 Log.Error("BattleDamageCalculator를 찾을 수 없습니다.");
 
@@ -839,6 +684,21 @@ namespace Monster
 
             Log.Info($"{attacker.Name}의 {skill.Name}");
 
+            // 기술 사용 메시지를 출력합니다.
+            AddBattleMessage($"{attacker.Name}의 {skill.Name}");
+
+            // 위력이 0인 기술도 메시지를 표시하고 차례를 넘깁니다.
+            if (skill.Power <= 0)
+            {
+                return;
+            }
+
+            // 공격 동작이 상대에게 닿을 때 명중과 피해를 처리합니다.
+            attackerPokemon.PlayAttack(defenderPokemon, () => ApplyAttackDamage(attacker, defender, skill, calculator));
+        }
+
+        private void ApplyAttackDamage(PokemonData attacker, PokemonData defender, PokemonSkillInfo skill, BattleDamageCalculator calculator)
+        {
             // 명중 여부를 판정합니다.
             bool isHit = calculator.IsHit(skill.Accuracy);
 
@@ -860,6 +720,70 @@ namespace Monster
 
             int damage = previousHP - defender.CurrentHP;
 
+            Log.Info($"{defender.Name}에게 {damage} 데미지");
+            Log.Info($"{defender} HP : {defender.CurrentHP}/{defender.MaxHP}");
 
+            // 타입 상성에 따른 메시지를 출력합니다.
+            if (typeMultiplier == 0f)
+            {
+                AddBattleMessage($"{defender.Name}에게는 효과가 없는 것 같다...");
+            }
+            else if (typeMultiplier > 1f)
+            {
+                AddBattleMessage("효과가 굉장했다!");
+            }
+            else if (typeMultiplier < 1f)
+            {
+                AddBattleMessage("효과가 별로인 듯하다...");
+            }
+        }
+
+        // 전투 메시지를 BattleUI에 전달합니다.
+        private void AddBattleMessage(string message)
+        {
+            BattleUI battleUI = mUIComponent.GetUIForm(mBattleUISerialId)?.Logic as BattleUI;
+
+            if (battleUI == null)
+            {
+                return;
+            }
+
+            battleUI.AddBattleMessage(message);
+        }
+
+        // 아군과 적군 포켓몬의 기절 여부를 확인합니다.
+        private bool CheckFaintedPokemon(PokemonData playerStats, PokemonData enemyStats)
+        {
+            if (enemyStats.CurrentHP <= 0)
+            {
+                mBattleState = EBattleStateType.BattleEndPending;
+
+                AddBattleMessage($"{enemyStats.Name}은(는) 쓰러졌다!");
+
+                Log.Info("전투 승리");
+
+                return true;
+            }
+            else if (playerStats.CurrentHP <= 0)
+            {
+                mBattleState = EBattleStateType.BattleEndPending;
+
+                AddBattleMessage($"{playerStats.Name}은(는) 쓰러졌다!");
+
+                Log.Info("전투 패배");
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private void CompleteBattleTurn()
+        {
+            mSelectedPlayerSkill = null;
+            mBattleState = EBattleStateType.WaitingForCommand;
+
+            Log.Info("전투 턴 종료");
+        }
     }
 }

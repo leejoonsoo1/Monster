@@ -79,6 +79,18 @@ namespace Monster
         private int mSelectedIndex      = 0;
         private bool mIsFightMenuOpen   = false;
 
+        // 전투 메시지를 순서대로 저장합니다.
+        private readonly Queue<string> mBattleMessages = new Queue<string>();
+        // 전투 메시지 경과 시간입니다.
+        private float mBattleMessageElapsedSeconds = 0f;
+        // 메시지가 표시된 프레임입니다.
+        private int mBattleMessageFrame = -1;
+        // 전투 메시지 출력 상태입니다
+        internal bool IsBattleMessagePlaying { get; private set; }
+
+        // 전투 시작 메시지 출력 여부입니다.
+        internal bool IsIntroPlaying { get { return mIsIntroPlaying; } }
+
         protected internal override void OnOpen(object userData)
         {
             base.OnOpen(userData);
@@ -206,6 +218,20 @@ namespace Monster
                 return;
             }
 
+            // 전투 메시지를 출력하는 동안에는 메뉴 입력을 처리하지 않습니다.
+            if (IsBattleMessagePlaying == true)
+            {
+                UpdateBattleMessage(realElapseSeconds);
+
+                return;
+            }
+
+            // 전투 명령을 입력할 수 있는 상태인지 확인합니다.
+            if (mBattleProcedure == null || mBattleProcedure.CanAcceptBattleInput != true)
+            {
+                return;
+            }
+
             if (mButtonImages == null)
             {
                 return;
@@ -220,7 +246,8 @@ namespace Monster
                 return;
             }
 
-            // FightMenu가 닫혀 있으면 기존 명령 메뉴를 처리합니다.
+            // 턴이 끝나 명령을 받을 수 있을 때 기본 메뉴를 다시 표시합니다.
+            SetUIVisible(mBottomRoot, true);
             UpdateCommandMenu();
         }
 
@@ -634,7 +661,7 @@ namespace Monster
             // C키를 누리면 선택한 기술을 확정합니다.
             if (Input.GetKeyDown(KeyCode.C) == true)
             {
-                PokemonSkillInfo selectedSkill = GetFightSkill(mSelectedIndex);
+                PokemonSkillInfo selectedSkill = GetFightSkill(mSelectedSkillIndex);
 
                 if (selectedSkill == null || selectedSkill.CurrentPP <= 0)
                 {
@@ -1039,6 +1066,13 @@ namespace Monster
 
         protected internal override void OnClose(bool isShutdown, object userData)
         {
+            mBattleMessages.Clear();
+
+            // [추가] 전투 메시지 상태 초기화
+            IsBattleMessagePlaying          = false;
+            mBattleMessageElapsedSeconds    = 0f;
+            mBattleMessageFrame             = -1;
+
             // 메시지 상태 초기화
             mIsIntroPlaying         = false;
             mIntroMessageIndex      = 0;
@@ -1096,6 +1130,73 @@ namespace Monster
                 {
                     ResetFightSelection();
                 }
+            }
+        }
+
+        // 대기열에 저장된 다음 메시지를 출력합니다.
+        private void ShowNextBattleMessage()
+        {
+            if (mBattleMessages.Count == 0)
+            {
+                IsBattleMessagePlaying = false;
+
+                SetUIVisible(mMessagePanel, false);
+
+                return;
+            }
+
+            IsBattleMessagePlaying          = true;
+            mBattleMessageElapsedSeconds    = 0f;
+            mBattleMessageFrame             = Time.frameCount;
+
+            string message = mBattleMessages.Dequeue();
+
+            ShowBattleMessage(message);
+        }
+
+        // 전투 메시지 출력 시간을 관리합니다.
+        private void UpdateBattleMessage(float realElapsedSeconds)
+        {
+            if (IsBattleMessagePlaying != true)
+            {
+                return;
+            }
+
+            // 기술을 선택한 C키 입력으로 메시지가 넘어가는 것을 방지합니다.
+            if (mBattleMessageFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            mBattleMessageElapsedSeconds += realElapsedSeconds;
+
+            if (Input.GetKeyDown(KeyCode.C) != true && mBattleMessageElapsedSeconds < mMessageDuration)
+            {
+                return;
+            }
+
+            ShowNextBattleMessage();
+        }
+
+
+        // 전투 메시지를 대기열에 추가합니다.
+        public void AddBattleMessage(string message)
+        {
+            if (string.IsNullOrEmpty(message) == true)
+            {
+                return;
+            }
+
+            if (mMessagePanel == null || mMessageLabel == null)
+            {
+                return;
+            }
+
+            mBattleMessages.Enqueue(message);
+
+            if (IsBattleMessagePlaying != true)
+            {
+                ShowNextBattleMessage();
             }
         }
 
