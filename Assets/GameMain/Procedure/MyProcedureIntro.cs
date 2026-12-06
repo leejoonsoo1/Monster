@@ -113,6 +113,19 @@ namespace Monster
 
             Log.Info("Battle UI Group Runtime 확인 완료");
 
+            // Menu UI Group 생성
+            if (uiComponent.HasUIGroup("Menu") != true)
+            {
+                bool addResult = uiComponent.AddUIGroup("Menu", 10);
+
+                if (addResult != true)
+                {
+                    Log.Error("Menu UI Group 생성 실패");
+
+                    return;
+                }
+            }
+
             // Battle UI Group 생성이 끝난 후
             // 기존 Intro Scene 로드를 진행합니다.
 

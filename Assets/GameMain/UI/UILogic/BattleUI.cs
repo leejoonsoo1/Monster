@@ -76,6 +76,12 @@ namespace Monster
 
         private MyProcedureBattle mBattleProcedure;
 
+        // 가방 UI 에셋 및 그룹 이름
+        private const string mBagUIAssetName = "BagUI";
+        private const string mBagUIGroupName = "Menu";
+
+        // 가방 UI의 SerialId
+        private int mBagUISerialId      = 0;
         private int mSelectedIndex      = 0;
         private bool mIsFightMenuOpen   = false;
 
@@ -127,14 +133,15 @@ namespace Monster
                 transform.localScale = Vector3.one;
             }
 
-            SetUIRect(mEnemyStatusRoot, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -80f), new Vector2(600f, 160f), new Vector2(-mWidth * 0.5f, -80f));
-            SetUIRect(mPlayerStatusRoot, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0f, 300f), new Vector2(600f, 180f), new Vector2(mWidth * 0.5f, -mHeight + 300f));
-            SetUIRect(mBottomRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -810f), new Vector2(1440f, 270f), new Vector2(0f, -810f));
+            SetUIRect(mEnemyStatusRoot,     new Vector2(0f, 1f),    new Vector2(0f, 1f),    new Vector2(0f, -80f),  new Vector2(600f, 160f),    new Vector2(-mWidth * 0.5f, -80f));
+            SetUIRect(mPlayerStatusRoot,    new Vector2(1f, 0f),    new Vector2(1f, 0f),    new Vector2(0f, 300f),  new Vector2(600f, 180f),    new Vector2(mWidth * 0.5f, -mHeight + 300f));
+            SetUIRect(mBottomRoot,          new Vector2(0.5f, 1f),  new Vector2(0.5f, 1f),  new Vector2(0f, -810f), new Vector2(1440f, 270f),   new Vector2(0f, -810f));
 
             // FightMenu SetUIRect() 호출합니다.
             if (mFightMenu == null)
             {
                 mFightMenu = transform.Find("FIghtMenu");
+
                 if (mFightMenu == null)
                 {
                     mFightMenu = transform.Find("FightMenu");
@@ -159,7 +166,7 @@ namespace Monster
             //SetStatusVisible(mPlayerStatus2,    false);
 
             // Inspector 연결 없이 부모 Root에서 2번 상태창을 찾습니다.
-            Transform enemyStatus2 = mEnemyStatus2;
+            Transform enemyStatus2  = mEnemyStatus2;
             Transform playerStatus2 = mPlayerStatus2;
 
             if (enemyStatus2 == null && mEnemyStatusRoot != null)
@@ -232,6 +239,12 @@ namespace Monster
                 return;
             }
 
+            // 가방이 열려 있으면 전투 입력 차단
+            if (IsBagUIOpen() == true)
+            {
+                return;
+            }
+
             if (mButtonImages == null)
             {
                 return;
@@ -248,6 +261,7 @@ namespace Monster
 
             // 턴이 끝나 명령을 받을 수 있을 때 기본 메뉴를 다시 표시합니다.
             SetUIVisible(mBottomRoot, true);
+
             UpdateCommandMenu();
         }
 
@@ -312,6 +326,7 @@ namespace Monster
 
             // 타입 테이블이 반환하는 이름으로 스프라이트를 찾을 수 있게 합니다.
             mFightCursorByName.Clear();
+
             if (mFightCursorSprites != null)
             {
                 foreach (Sprite sprite in mFightCursorSprites)
@@ -514,11 +529,11 @@ namespace Monster
             }
 
             // 아군 포켓몬 이름을 저장합니다.
-            mIntroPlayerName = playerPokemon.Name;
+            mIntroPlayerName        = playerPokemon.Name;
 
-            mIntroMessageIndex = 0;
-            mIntroElapsedSeconds = 0f;
-            mIsIntroPlaying = true;
+            mIntroMessageIndex      = 0;
+            mIntroElapsedSeconds    = 0f;
+            mIsIntroPlaying         = true;
 
             // 포켓몬 이름의 마지막 한글 글자에 받침이 있으면 '이'를 사용합니다.
             string enemyName = enemyPokemon.Name;
@@ -705,6 +720,95 @@ namespace Monster
             }
         }
 
+        // 가방 UI를 열기 위한 함수
+        private void OpenBagUI()
+        {
+            UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
+
+            if (uiComponent == null)
+            {
+                Log.Error("UIComponent를 찾을 수 없습니다.");
+
+                return;
+            }
+
+            // Menu UI Group 등록 여부 확인
+            if (uiComponent.HasUIGroup(mBagUIGroupName) != true)
+            {
+                Log.Error("Menu UI Group을 찾을 수 없습니다.");
+
+                return;
+            }
+
+            // 가방 UI 중복 생성 방지
+            if (mBagUISerialId > 0)
+            {
+                if (uiComponent.HasUIForm(mBagUISerialId) == true || uiComponent.IsLoadingUIForm(mBagUISerialId) == true)
+                {
+                    return;
+                }
+            }
+
+            // 가방 UI 열기
+            mBagUISerialId = uiComponent.OpenUIForm(mBagUIAssetName, mBagUIGroupName, 0, false, null);
+
+            Log.Info($"BagUI Open : SerialId = {mBagUISerialId}");
+        }
+
+        // 가방 UI 활성화 및 로딩 상태 확인
+        private bool IsBagUIOpen()
+        {
+            if (mBagUISerialId > 0)
+            {
+                return false;
+            }
+
+            UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
+
+            if (uiComponent == null)
+            {
+                return false;
+            }
+
+            // 가방 UI 로딩 상태 확인
+            if (uiComponent.IsLoadingUIForm(mBagUISerialId) == true)
+            {
+                return true;   
+            }
+
+            // 가방 UI 활성화 상태 확인
+            if (uiComponent.HasUIForm(mBagUISerialId) == true)
+            {
+                return true;
+            }
+
+            mBagUISerialId = 0;
+
+            return false;
+        }
+
+        // 가방 UI 종료 처리
+        private void CloseBagUI()
+        {
+            if (mBagUISerialId <= 0)
+            {
+                return;
+            }
+
+            UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
+
+            if (uiComponent != null)
+            {
+                if (uiComponent.HasUIForm(mBagUISerialId) == true || 
+                    uiComponent.IsLoadingUIForm(mBagUISerialId) == true)
+                {
+                    uiComponent.CloseUIForm(mBagUISerialId);
+                }
+            }
+
+            mBagUISerialId = 0;
+        }
+
         // 싸운다, 가방, 포켓몬, 도망의 입력을 처리합니다.
         private void UpdateCommandMenu()
         {
@@ -724,7 +828,8 @@ namespace Monster
                 }
                 else if (mSelectedIndex == 1)
                 {
-                    ;
+                    // 가방 UI 열기
+                    OpenBagUI();
                 }
                 else if (mSelectedIndex == 2)
                 {
@@ -977,9 +1082,7 @@ namespace Monster
         // 지정한 버튼 하나의 Sprite만 변경합니다.
         private void SetButtonSprite(int index, bool isSelected)
         {
-            if (mButtonImages == null ||
-                mNormalSprites == null ||
-                mSelectedSprites == null)
+            if (mButtonImages == null || mNormalSprites == null || mSelectedSprites == null)
             {
                 return;
             }
@@ -998,8 +1101,7 @@ namespace Monster
 
             Sprite targetSprite = mNormalSprites[index];
 
-            if (isSelected == true &&
-                mSelectedSprites[index] != null)
+            if (isSelected == true && mSelectedSprites[index] != null)
             {
                 targetSprite = mSelectedSprites[index];
             }
@@ -1021,19 +1123,19 @@ namespace Monster
                 return;
             }
 
-            RectTransform rect = target as RectTransform;
-            RectTransform parentRect = target.parent as RectTransform;
+            RectTransform rect          = target as RectTransform;
+            RectTransform parentRect    = target.parent as RectTransform;
 
             if (rect != null)
             {
-                rect.pivot = pivot;
-                rect.sizeDelta = size;
+                rect.pivot      = pivot;
+                rect.sizeDelta  = size;
 
                 if (parentRect != null)
                 {
-                    rect.anchorMin = anchor;
-                    rect.anchorMax = anchor;
-                    rect.anchoredPosition = anchoredPosition;
+                    rect.anchorMin          = anchor;
+                    rect.anchorMax          = anchor;
+                    rect.anchoredPosition   = anchoredPosition;
                 }
                 else
                 {
@@ -1066,6 +1168,15 @@ namespace Monster
 
         protected internal override void OnClose(bool isShutdown, object userData)
         {
+            // 전투 종료 시 가방 UI 종료
+            if (isShutdown != true)
+            {
+                CloseBagUI();
+            }
+
+            // 가방 UI SerialId 초기화
+            mBagUISerialId = 0;
+
             mBattleMessages.Clear();
 
             // [추가] 전투 메시지 상태 초기화
@@ -1103,11 +1214,11 @@ namespace Monster
                 }
             }
 
-            mButtonImages = null;
-            mNormalSprites = null;
-            mSelectedSprites = null;
+            mButtonImages       = null;
+            mNormalSprites      = null;
+            mSelectedSprites    = null;
 
-            mSelectedIndex = 0;
+            mSelectedIndex      = 0;
 
             Log.Info("BattleUI : Close");
 
@@ -1123,9 +1234,11 @@ namespace Monster
             mPlayerStatusView?.SetPokemon(playerPokemon);
 
             IReadOnlyList<PokemonSkillInfo> skills = playerPokemon?.Skills;
+
             if (mFightSkills != skills)
             {
                 mFightSkills = skills;
+
                 if (mIsFightMenuOpen)
                 {
                     ResetFightSelection();
@@ -1233,8 +1346,7 @@ namespace Monster
                 }
 
                 // 값이 같은 동안에는 텍스트와 게이지를 다시 그리지 않습니다.
-                if (mDisplayedPokemon == pokemon && mDisplayedHP == pokemon.CurrentHP &&
-                    mDisplayedMaxHP == pokemon.MaxHP && mDisplayedLevel == pokemon.Level)
+                if (mDisplayedPokemon == pokemon && mDisplayedHP == pokemon.CurrentHP && mDisplayedMaxHP == pokemon.MaxHP && mDisplayedLevel == pokemon.Level)
                 {
                     return;
                 }
