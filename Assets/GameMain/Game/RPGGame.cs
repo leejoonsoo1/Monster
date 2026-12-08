@@ -42,11 +42,20 @@ namespace Monster
 
         // Main Scene을 재진입해도 데이터베이스를 유지합니다.
         private static PokemonDatabase mSharedPokemonDatabase;
-
+        
         // 필드와 전투 씬을 이동해도 소지 포켓몬 정보를 유지합니다.
         private static PokemonPartyManager mSharedPokemonPartyManager;
 
         private static bool mStarterPartyInitialized = false;
+
+        // 씬이 변경되어도 아이템 데이터베이스를 유지합니다.
+        private static ItemDatabase mSharedItemDatabase;
+
+        // 씬이 변경되어도 플레이어의 소지 아잍템을 유지합니다.
+        private static BagManager mSharedBagManager;
+
+        // 초기 소지 아이템의 중복 등록을 방지합니다.
+        private static bool mStarterBagInitialized = false;
 
         public TilemapManager TilemapManager
         {
@@ -124,6 +133,21 @@ namespace Monster
             get { return EGameMode.RPG; }
         }
 
+        // 외부 클래스에서 아이템 데이터베이스를 조회합니다.
+        public ItemDatabase ItemDatabase
+        {
+            get
+            {
+                return mSharedItemDatabase;
+            }
+        }
+
+        // 외부 클래스에서 플레이어의 가방을 조회합니다.
+        public BagManager BagManager
+        {
+            get { return mSharedBagManager; }
+        }
+
         public override void Initialize()
         {
             base.Initialize();
@@ -147,6 +171,9 @@ namespace Monster
             // 이미 로딩 중이거나 완료된 상태라면 중복 로드하지 않습니다.
             mSharedPokemonDatabase.Initialize();
 
+            // 아이템 데이터베이스 초기화
+            InitializeItemDatabase();
+
             // 이미 JSON 로딩이 완료됐다면 파티 초기화를 확인합니다.
             if (mSharedPokemonDatabase.mIsLoaded == true)
             {
@@ -169,6 +196,89 @@ namespace Monster
             eventComponent.Subscribe(ShowEntityFailureEventArgs.EventId, OnShowEntityFailure);
 
             SpawnMap(mMapAssetPath, Vector3.zero);
+        }
+
+        // 아이템 데이터베이스를 생성하고 초기화합니다.
+        private void InitializeItemDatabase()
+        {
+            // 씬이 변경되어도 기존 데이터베이스를 유지합니다.
+            if (mSharedItemDatabase == null)
+            {
+                mSharedItemDatabase = new ItemDatabase();
+
+                // 아이템 데이터베이스 로딩 완료 이벤트 등록
+                mSharedItemDatabase.mLoaded += OnItemDatabaseLoaded;
+            }
+
+            // 플레이어의 가방을 최초 한 번만 생성합니다.
+            if (mSharedBagManager == null)
+            {
+                mSharedBagManager = new BagManager(mSharedItemDatabase);
+            }
+
+            mSharedItemDatabase.Initialize();
+
+            // 이미 로딩이 완료된 경우 초기 가방을 확인합니다.
+            if (mSharedItemDatabase.mIsLoaded == true)
+            {
+                InitializeStarterBag();
+            }
+        }
+
+        // 아이템 데이터베이스의 JSON 로딩이 완료되면 호출됩니다.
+        private static void OnItemDatabaseLoaded()
+        {
+            Log.Info("RPGGame : ItemDatabase 로딩 완료");
+
+            InitializeStarterBag();
+        }
+
+        // 플레이어의 초기 소지 아이템을 등록합니다.
+        private static void InitializeStarterBag()
+        {
+            if (mSharedItemDatabase == null || mSharedBagManager == null)
+            {
+                return;
+            }
+
+            if (mSharedItemDatabase.mIsLoaded != true)
+            {
+                return;
+            }
+
+            // 초기 소지 아이템의 중복 등록 방지
+            if (mStarterBagInitialized == true)
+            {
+                return;
+            }
+
+            // 도구
+            mSharedBagManager.AddItem(1001, 3);
+            mSharedBagManager.AddItem(1002, 3);
+
+            // 회복약
+            mSharedBagManager.AddItem(2001, 10);
+            mSharedBagManager.AddItem(2002, 5);
+
+            // 몬스터볼
+            mSharedBagManager.AddItem(3001, 10);
+            mSharedBagManager.AddItem(3002, 5);
+
+            // 기술머신
+            mSharedBagManager.AddItem(4001, 10);
+            mSharedBagManager.AddItem(4002, 5);
+
+            // 나무열매
+            mSharedBagManager.AddItem(5001, 10);
+            mSharedBagManager.AddItem(5002, 5);
+
+            // 중요한 물건
+            mSharedBagManager.AddItem(6001, 1);
+            mSharedBagManager.AddItem(6002, 1);
+
+            mStarterBagInitialized = true;
+
+            Log.Info($"RPGGame : 초기 가방 등록 완료, 아이템 종류 = {mSharedBagManager.Count}");
         }
 
         // PokemonDatabase의 JSON 로딩이 완료되면 호출됩니다.

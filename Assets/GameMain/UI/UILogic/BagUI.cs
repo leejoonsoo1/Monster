@@ -1,5 +1,4 @@
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityGameFramework.Runtime;
 
@@ -9,6 +8,9 @@ namespace Monster
     {
         // 카테고리 이름을 표시하는 텍스트
         [SerializeField] private TMP_Text mCategoryLabel;
+
+        // 도구부터 중요한 물건까지 카테고리 순서대로 연결한 포켓 이미지입니다.
+        [SerializeField] private GameObject[] mCategoryPages = System.Array.Empty<GameObject>();
 
         private UIComponent mUIComponent;
 
@@ -42,6 +44,7 @@ namespace Monster
             if (Input.GetKeyDown(KeyCode.X) == true)
             {
                 CloseBag();
+                return;
             }
 
             // 카테고리 입력 처리
@@ -90,6 +93,16 @@ namespace Monster
         // 카테고리 UI를 갱신합니다.
         private void RefreshCategory()
         {
+            // None을 제외한 첫 카테고리인 도구가 배열의 0번입니다.
+            int selectedIndex = (int)mCurrentCategoryType - (int)EItemCategoryType.Items;
+            for (int i = 0; i < mCategoryPages.Length; i++)
+            {
+                if (mCategoryPages[i] != null)
+                {
+                    mCategoryPages[i].SetActive(i == selectedIndex);
+                }
+            }
+
             if (mCategoryLabel == null)
             {
                 return;
@@ -144,8 +157,6 @@ namespace Monster
             base.OnClose(isShutdown, userData);
 
             Log.Info("BagUI : OnClose");
-
-            base.OnClose(isShutdown, userData);
         }
     }
 }

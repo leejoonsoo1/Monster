@@ -79,6 +79,7 @@ namespace Monster
         // 가방 UI 에셋 및 그룹 이름
         private const string mBagUIAssetName = "BagUI";
         private const string mBagUIGroupName = "Menu";
+        private const int mBagButtonIndex = 1;
 
         // 가방 UI의 SerialId
         private int mBagUISerialId      = 0;
@@ -723,6 +724,19 @@ namespace Monster
         // 가방 UI를 열기 위한 함수
         private void OpenBagUI()
         {
+            // 클릭과 C키 모두 전투 명령을 선택할 수 있을 때만 가방을 엽니다.
+            if (mBattleProcedure == null || !mBattleProcedure.CanAcceptBattleInput ||
+                mIsIntroPlaying || mIsEscapePlaying || IsBattleMessagePlaying || mIsFightMenuOpen)
+            {
+                return;
+            }
+
+            // X키로 가방을 닫는 프레임의 클릭도 무시합니다.
+            if (Input.GetKeyDown(KeyCode.X) || IsBagUIOpen())
+            {
+                return;
+            }
+
             UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
 
             if (uiComponent == null)
@@ -740,16 +754,8 @@ namespace Monster
                 return;
             }
 
-            // 가방 UI 중복 생성 방지
-            if (mBagUISerialId > 0)
-            {
-                if (uiComponent.HasUIForm(mBagUISerialId) == true || uiComponent.IsLoadingUIForm(mBagUISerialId) == true)
-                {
-                    return;
-                }
-            }
-
-            // 가방 UI 열기
+            // 마우스로 열어도 가방 버튼에 선택 표시를 남깁니다.
+            SelectCommand(mBagButtonIndex);
             mBagUISerialId = uiComponent.OpenUIForm(mBagUIAssetName, mBagUIGroupName, 0, false, null);
 
             Log.Info($"BagUI Open : SerialId = {mBagUISerialId}");
@@ -758,7 +764,7 @@ namespace Monster
         // 가방 UI 활성화 및 로딩 상태 확인
         private bool IsBagUIOpen()
         {
-            if (mBagUISerialId > 0)
+            if (mBagUISerialId <= 0)
             {
                 return false;
             }
@@ -826,7 +832,7 @@ namespace Monster
                 {
                     SetFightMenuVisible(true);
                 }
-                else if (mSelectedIndex == 1)
+                else if (mSelectedIndex == mBagButtonIndex)
                 {
                     // 가방 UI 열기
                     OpenBagUI();
@@ -876,22 +882,19 @@ namespace Monster
                 }
             }
 
-            // 선택된 버튼이 변경되지 않았다면 종료합니다.
-            if (nextIndex == mSelectedIndex)
+            SelectCommand(nextIndex);
+        }
+
+        // 이전 명령 버튼의 선택 표시를 지우고 새 버튼에 표시합니다.
+        private void SelectCommand(int index)
+        {
+            if (index == mSelectedIndex)
             {
                 return;
             }
 
-            // 변경 전 버튼의 인덱스를 저장합니다.
-            int previousIndex = mSelectedIndex;
-
-            // 새로운 버튼의 인덱스를 저장합니다.
-            mSelectedIndex = nextIndex;
-
-            // 이전 버튼을 일반 Sprite로 복원합니다.
-            SetButtonSprite(previousIndex, false);
-
-            // 새로운 버튼을 선택 Sprite로 변경합니다.
+            SetButtonSprite(mSelectedIndex, false);
+            mSelectedIndex = index;
             SetButtonSprite(mSelectedIndex, true);
 
             Log.Info($"BattleUI : Selected Index = {mSelectedIndex}");
@@ -1021,6 +1024,20 @@ namespace Monster
 
                 // 버튼에 Unity UI Button 컴포턴트가 있는지 확인합니다.
                 Button button = buttonRect.GetComponent<Button>();
+
+                if (Index == mBagButtonIndex)
+                {
+                    // 가방 이미지의 클릭을 기본 명령 메뉴와 같은 함수로 연결합니다.
+                    if (button == null)
+                    {
+                        button = buttonRect.gameObject.AddComponent<Button>();
+                    }
+
+                    button.navigation = new Navigation { mode = Navigation.Mode.None };
+                    // 전투 UI를 다시 열어도 클릭이 한 번만 처리되도록 합니다.
+                    button.onClick.RemoveListener(OpenBagUI);
+                    button.onClick.AddListener(OpenBagUI);
+                }
 
                 if (button != null)
                 {
