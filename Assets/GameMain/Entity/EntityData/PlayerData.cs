@@ -11,7 +11,7 @@ namespace Monster
         // [SerializeField] private int mMaxHP = 100;
         [SerializeField] private float mMoveSpeed = 9.5f;
 
-        // Player가 생성될 때 바라볼 방향입니다.
+        // Player가 생성될 때 바라볼 방향
         public Vector2 Direction { get; private set; }
 
         public Vector3 Position { get; private set; }

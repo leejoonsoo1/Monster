@@ -4,7 +4,7 @@ using UnityGameFramework.Runtime;
 
 namespace Monster
 {
-    // EntityComponent가 생성하고 관리하는 전투 포켓몬입니다.
+    // EntityComponent가 생성하고 관리하는 전투 포켓몬
     public class BattlePokemon : EntityLogic
     {
         private const float mAttackDuration = 0.42f;
@@ -62,7 +62,7 @@ namespace Monster
                 return;
             }
 
-            // 직접 지정한 Sprite가 있으면 애니메이션이 덮어쓰지 않도록 합니다.
+            // 직접 지정한 Sprite가 있으면 덮어쓰기를 막기 위해 애니메이션 비활성화
             Sprite overrideSprite = PokemonData.PokemonSprite;
             if (mSpriteAnimator != null)
             {
@@ -81,7 +81,7 @@ namespace Monster
             mSpriteRenderer.enabled = true;
         }
 
-        // 공격하는 포켓몬만 상대 쪽으로 움직이고, 상대의 대기 애니메이션은 잠시 멈춥니다.
+        // 공격하는 포켓몬만 상대 쪽으로 이동하고 상대의 대기 애니메이션은 일시 정지
         internal void PlayAttack(BattlePokemon target, Action onImpact)
         {
             EndAttack();
@@ -115,7 +115,7 @@ namespace Monster
             float progress = Mathf.Clamp01(mAttackElapsedSeconds / mAttackDuration);
             transform.position = mAttackStartPosition + mAttackOffset * Mathf.Sin(progress * Mathf.PI);
 
-            // 상대에게 가장 가까워지는 순간에 피해를 한 번만 처리합니다.
+            // 상대에게 가장 가까워지는 순간에 한 번만 피해 처리
             if (progress >= 0.5f && mAttackImpact != null)
             {
                 Action impact = mAttackImpact;
@@ -129,7 +129,7 @@ namespace Monster
             }
         }
 
-        // 공격이 끝나거나 엔티티가 회수되면 위치와 대기 애니메이션을 복원합니다.
+        // 공격 종료 또는 엔티티 회수 시 위치와 대기 애니메이션 복원
         private void EndAttack()
         {
             if (IsAttackPlaying != true)

@@ -5,13 +5,13 @@ using UnityGameFramework.Runtime;
 
 namespace Monster
 {
-    // EntityComponent에서 전투 포켓몬을 생성하고 회수합니다.
+    // EntityComponent에서 전투 포켓몬 생성 및 회수
     public class BattlePokemonSpawner : GameFrameworkComponent
     {
         private const string mEntityGroupName = "BattlePokemon";
         private const int mPikachuPokemonId = 25;
 
-        // 포켓몬 번호와 아군용 프리팹 주소를 연결합니다.
+        // 포켓몬 번호와 아군용 프리팹 주소 연결
         [Serializable]
         private class PokemonPrefabMapping
         {
@@ -35,12 +35,12 @@ namespace Monster
 
         [SerializeField] private string mEnemyPokemonAssetName = "EEVEE_0";
 
-        // 외부에서 전달받은 상대 포켓몬 번호를 보관합니다. 기본값은 이브이입니다.
+        // 외부에서 전달받은 상대 포켓몬 번호 보관 (기본값은 이브이)
         [SerializeField, Min(1)] private int mEnemyPokemonId = 133;
 
         [SerializeField] private string mPlayerPokemonAssetName = "PIKACHU_0";
 
-        // 피카츄 이외의 아군 포켓몬 프리팹을 등록합니다.
+        // 피카츄 이외의 아군 포켓몬 프리팹 등록
         [SerializeField] private PokemonPrefabMapping[] mPlayerPokemonPrefabs;
 
         [SerializeField] private Vector2 mEnemyViewportPosition = new Vector2(0.78f, 0.63f);
@@ -63,7 +63,7 @@ namespace Monster
 
         public int PlayerEntityId { get; private set; }
 
-        // 상대 포켓몬 번호를 받아 필드에 저장한 뒤 전투 포켓몬을 생성합니다.
+        // 전달받은 상대 포켓몬 번호를 필드에 저장한 뒤 전투 포켓몬 생성
         public void SpawnBattlePokemon(int enemyPokemonId)
         {
             if (enemyPokemonId <= 0)
@@ -78,12 +78,12 @@ namespace Monster
             SpawnBattlePokemon();
         }
 
-        // 전투에 참가하는 포켓몬 두 마리를 생성합니다.
+        // 전투에 참가하는 포켓몬 두 마리 생성
         public void SpawnBattlePokemon()
         {
             DespawnBattlePokemon();
 
-            // Battle Scene 로드 이후 소환 함수까지 실행했는지 확인합니다.
+            // Battle Scene 로드 후 소환 함수 실행 여부 확인
             Log.Info($"[Battle Debug] 소환 시작 : 상대 ID : {mEnemyPokemonId}");
 
             mEntityComponent    = GameEntry.GetComponent<EntityComponent>();
@@ -96,7 +96,7 @@ namespace Monster
                 return;
             }
 
-            // 현재 플레이어 파티에서 첫 번째 포켓몬을 가져옵니다.
+            // 현재 플레이어 파티의 첫 번째 포켓몬 조회
             PokemonData playerPokemon = GetPlayerPokemon();
 
             if (playerPokemon == null)
@@ -122,7 +122,7 @@ namespace Monster
             }
             PokemonData enemyPokemon = new PokemonData(enemyInfo);
 
-            // 포켓몬 번호에 해당하는 아군용 프리팹 주소를 조회합니다.
+            // 포켓몬 번호에 해당하는 아군용 프리팹 주소 조회
             string playerAssetName = GetPlayerPokemonAssetName(playerPokemon.PokemonId);
 
             if (string.IsNullOrEmpty(playerAssetName) == true)
@@ -134,13 +134,13 @@ namespace Monster
                 return;
             }
 
-            // BattlePokemon Entity Group이 없다면 생성합니다.
+            // BattlePokemon Entity Group이 없으면 생성
             if (mEntityComponent.HasEntityGroup(mEntityGroupName) != true)
             {
-                // Entity Group 생성 결과를 저장합니다.
+                // Entity Group 생성 결과 저장
                 bool addResult = mEntityComponent.AddEntityGroup(mEntityGroupName, 60f, 16, 60f, 0);
 
-                // 생성에 실패한 경우에만 종료합니다.
+                // 생성 실패 시에만 종료
                 if (addResult != true)
                 {
                     Log.Error("BattlePokemonSpawner : BattlePokemon Entity Group 생성에 실패했습니다.");
@@ -148,11 +148,11 @@ namespace Monster
                     return;
                 }
 
-                // Entity Group 생성 성공을 확인합니다.
+                // Entity Group 생성 성공 여부 확인
                 Log.Info("BattlePokemonSpawner : BattlePokemon Entity Group 생성 완료");
             }
 
-            // 전투 중에는 필드 플레이어를 카메라가 따라가지 않도록 합니다.
+            // 전투 중 필드 플레이어에 대한 카메라 추적 중단
             mCameraFollow = battleCamera.GetComponent<CameraFollow>();
 
             if (mCameraFollow != null)
@@ -161,33 +161,33 @@ namespace Monster
                 mCameraFollow.enabled   = false;
             }
 
-            // 상대 포켓몬과 아군 포켓몬의 생성 위치를 계산합니다.
+            // 상대 포켓몬과 아군 포켓몬의 생성 위치 계산
             Vector3 enemyPosition   = GetSpawnPosition(battleCamera, mEnemySpawnPoint, mEnemyViewportPosition);
             Vector3 playerPosition  = GetSpawnPosition(battleCamera, mPlayerSpawnPoint, mPlayerViewportPosition);
 
-            // 각 엔티티의 고유 ID를 발급합니다.
+            // 각 엔티티의 고유 ID 발급
             PlayerEntityId = EntitySerialId.Next();
             EnemyEntityId  = EntitySerialId.Next();
 
-            // 다른 상대 ID를 전달해도 현재 상대 프리팹은 이브이로 고정되어 있습니다.
+            // 전달한 상대 ID와 관계없이 현재 상대 프리팹은 이브이로 고정
             if (mEnemyPokemonId != 133)
             {
                 Log.Warning($"[Battle Debug] 상대 ID = {mEnemyPokemonId}이지만 상대 프리팹은 {mEnemyPokemonAssetName}입니다.");
             }
 
-            // 필드에 저장한 번호를 상대 포켓몬의 생성 데이터에 전달합니다.
+            // 필드에 저장한 번호를 상대 포켓몬 생성 데이터에 전달
             SpawnPokemon(new BattlePokemonData(EnemyEntityId, enemyPokemon.PokemonId, enemyPosition, null, true, mPokemonScale, enemyPokemon), enemyPosition, mEnemyPokemonAssetName);
 
-            // 이전 전투에서 기절한 피카츄는 다음 출전 직전에 체력을 모두 회복합니다.
+            // 이전 전투에서 기절한 피카츄의 체력을 다음 출전 직전에 모두 회복
             if (playerPokemon.PokemonId == mPikachuPokemonId && playerPokemon.CurrentHP <= 0)
             {
                 playerPokemon.SetHP(playerPokemon.MaxHP);
             }
 
-            // 아군 포켓몬은 고정 ID 대신 파티의 포켓몬 ID를 사용합니다.
+            // 아군 포켓몬은 현재 파티의 포켓몬 ID 사용
             SpawnPokemon(new BattlePokemonData(PlayerEntityId, playerPokemon.PokemonId, playerPosition, null, false, mPokemonScale, playerPokemon), playerPosition, playerAssetName);
 
-            // 실제 출전하는 아군 포켓몬의 정보를 출력합니다.
+            // 실제 출전하는 아군 포켓몬 정보 출력
             Log.Info(
                 $"BattlePokemonSpawner : " +
                 $"아군 = {playerPokemon.Name}," +
@@ -195,7 +195,7 @@ namespace Monster
                 $"Asset = {playerAssetName}");
         }
 
-        // 플레이어가 소지한 첫 번째 포켓몬을 가져옵니다.
+        // 플레이어가 소지한 첫 번째 포켓몬 조회
         private PokemonData GetPlayerPokemon()
         {
             if (RPGGame.Instance == null)
@@ -221,16 +221,16 @@ namespace Monster
                 return null;
             }
 
-            // 현재는 파티의 첫 번째 포켓몬을 출전시킵니다.
+            // 현재 파티의 첫 번째 포켓몬 출전
             PokemonData pokemonData = partyManager.GetPokemon(0);
 
             return pokemonData;
         }
 
-        // 포켓몬 번호에 해당하는 아군용 프리팹 주소를 가져옵니다.
+        // 포켓몬 번호에 해당하는 아군용 프리팹 주소 조회
         private string GetPlayerPokemonAssetName(int pokemonId)
         {
-            // Inspector에 등록한 프리팹 주소를 우선 조회합니다.
+            // Inspector에 등록한 프리팹 주소 우선 조회
             if (mPlayerPokemonPrefabs != null)
             {
                 for (int index = 0; index < mPlayerPokemonPrefabs.Length; index++)
@@ -249,13 +249,13 @@ namespace Monster
                 }
             }
 
-            // 기존 피카츄 프리팹 연결은 그대로 사용합니다.
+            // 기존 피카츄 프리팹 연결 유지
             if (pokemonId == mPikachuPokemonId)
             {
                 return mPlayerPokemonAssetName;
             }
 
-            // 등록되지 않은 포켓몬은 다른 프리팹으로 대체하지 않습니다.
+            // 미등록 포켓몬은 다른 프리팹으로 대체하지 않음
             return null;
         }
 
@@ -269,7 +269,7 @@ namespace Monster
             return camera.ViewportToWorldPoint(new Vector3(viewportPosition.x, viewportPosition.y, mCameraDistance));
         }
 
-        // 포켓몬 데이터와 프리팹 주소를 각각 전달받습니다.
+        // 포켓몬 데이터와 프리팹 주소를 각각 수신
         private void SpawnPokemon(BattlePokemonData pokemonData, Vector3 spawnPosition, string assetName)
         {
             if (pokemonData == null)
@@ -288,18 +288,18 @@ namespace Monster
 
             pokemonData.Position = spawnPosition;
 
-            // 로딩 중에도 종료 요청으로 취소할 수 있도록 먼저 ID를 기록합니다.
+            // 로딩 중에도 종료 요청으로 취소할 수 있도록 ID를 먼저 기록
             mEntityIds.Add(pokemonData.Id);
 
-            // [추가] 프리팹 로드 '요청'과 로드 성공을 구분하기 위한 로그입니다.
+            // [추가] 프리팹 로드 요청과 로드 성공을 구분하기 위한 로그
             Log.Info($"[Battle Debug] ShowEntity 요청 : EntityId = {pokemonData.Id}, PokemonId = {pokemonData.TypeId}, Asset = {assetName}, Position = {spawnPosition}");
 
 
-            // UGF EntityComponent에서 포켓몬 프리팹을 생성합니다.
+            // UGF EntityComponent에서 포켓몬 프리팹 생성
             mEntityComponent.ShowEntity(pokemonData.Id, typeof(BattlePokemon), assetName, mEntityGroupName, pokemonData);
         }
 
-        // 전투 포켓몬 엔티티를 제거합니다.
+        // 전투 포켓몬 엔티티 제거
         public void DespawnBattlePokemon()
         {
             if (mEntityComponent != null)
@@ -318,7 +318,7 @@ namespace Monster
             EnemyEntityId   = 0;
             PlayerEntityId  = 0;
 
-            // 필드에서 사용하던 카메라 추적 상태를 복원합니다.
+            // 필드에서 사용하던 카메라 추적 상태 복원
             if (mCameraFollow != null)
             {
                 mCameraFollow.enabled   = mCameraFollowWasEnabled;

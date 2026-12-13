@@ -25,7 +25,7 @@ namespace Monster
         }
 
         /// <summary>
-        /// 엔티티 고유 ID (런타임에서 유니크).
+        /// 런타임에서 고유한 엔티티 ID
         /// </summary>
         public int Id
         {
@@ -36,7 +36,7 @@ namespace Monster
         }
 
         /// <summary>
-        /// 엔티티 타입 ID (DataTable RowId 등).
+        /// 엔티티 타입 ID (DataTable RowId 등)
         /// </summary>
         public int TypeId
         {
@@ -47,7 +47,7 @@ namespace Monster
         }
 
         /// <summary>
-        /// 스폰 위치.
+        /// 스폰 위치
         /// </summary>
         public Vector3 Position
         {
@@ -62,7 +62,7 @@ namespace Monster
         }
 
         /// <summary>
-        /// 스폰 회전.
+        /// 스폰 회전
         /// </summary>
         public Quaternion Rotation
         {

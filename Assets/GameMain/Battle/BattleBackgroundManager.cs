@@ -14,7 +14,7 @@ namespace Monster
         }
 
         // <summary>
-        // 현재 Map 이름에 맞는 Battle Background 경로를 반환합니다.
+        // 현재 Map 이름에 맞는 Battle Background 경로 반환
         // </summary>
         public string GetBackgroundAssetName(string mapName)
         {
