@@ -1,7 +1,7 @@
 namespace Monster
 {
     // <summary>
-    // Player의 모든 샅애가 상속받는 기본 State 클래스입니다.
+    // Player의 모든 상태가 상속받는 기본 State 클래스
     // </summary>
     public abstract class PlayerState
     {
@@ -12,7 +12,7 @@ namespace Monster
         }
 
         // <summary>
-        // 해당 상태로 진입했을 때 한 번 호출됩니다.
+        // 해당 상태 진입 시 한 번 호출
         // </summary>
         public virtual void Enter()
         {
@@ -20,7 +20,7 @@ namespace Monster
         }
 
         // <summary>
-        // 해당 상태에 머무르는 동안 매 프레임 호출됩니다.
+        // 해당 상태에 머무르는 동안 매 프레임 호출
         // </summary>
         public virtual void Update()
         {
@@ -28,7 +28,7 @@ namespace Monster
         }
 
         // <summary>
-        // 해당 상태에서 빠져나갈 때 한 번 호출됩니다.
+        // 해당 상태를 벗어날 때 한 번 호출
         // </summary>
         public virtual void Exit()
         {

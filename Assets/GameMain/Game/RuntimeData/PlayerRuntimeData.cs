@@ -5,13 +5,13 @@ namespace Monster
 {
     public class PlayerRuntimeData
     {
-        // 저장된 필드 정보가 존재하는지 확인합니다.
+        // 필드 정보 저장 여부
         public bool mHasSavedFieldState { get; private set; }
         
-        // Player가 마지막으로 있던 Grid Cell입니다.
+        // Player가 마지막으로 있던 Grid Cell
         public Vector3Int mCellPosition { get; private set; }
 
-        // Player가 마지막으로 바라보던 방향입니다.
+        // Player가 마지막으로 바라보던 방향
         public Vector2 mDirection { get; private set; }
 
         public PlayerRuntimeData()
@@ -22,7 +22,7 @@ namespace Monster
         }
 
         // <summary>
-        // Battle Scene으로 넘어가기 전에 현재 Player의 필드 상태를 저장합니다.
+        // Battle Scene 전환 전 Player의 현재 필드 상태 저장
         // </summary>
         public void SaveFieldState(Vector3Int cellPosition, Vector2 direction)
         {
@@ -37,7 +37,7 @@ namespace Monster
         }
 
         // <summary>
-        // 저장된 필드 정보를 초기화합니다.
+        // 저장된 필드 정보 초기화
         // </summary>
         public void Clear()
         {

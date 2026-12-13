@@ -11,22 +11,22 @@ namespace Monster
 {
     public class ItemDatabase 
     {
-        // Addressables에서 등록된 JSON 주소입니다.
+        // Addressables에 등록된 JSON 주소
         private const string mAssetName = "ItemInfo";
 
-        // JSON 로딩 완료 이벤트입니다.
+        // JSON 로딩 완료 이벤트
         public event Action mLoaded;
 
-        // 현재 JSON 로딩 상태입니다.
+        // 현재 JSON 로딩 상태
         private bool mIsLoading = false;
 
-        // 아이템 ID를 기준으로 정보를 저장합니다.
+        // 아이템 ID를 기준으로 정보 저장
         private readonly Dictionary<int, ItemInfo> mItemInfos = new Dictionary<int, ItemInfo>();
 
-        // 데이터베이스 초기화 완료 여부입니다.
+        // 데이터베이스 초기화 완료 여부
         public bool mIsLoaded { get; private set; }
 
-        // 등록된 아이템 개수를 반환합니다.
+        // 등록된 아이템 개수 반환
         public int Count
         {
             get { return mItemInfos.Count; }
@@ -157,7 +157,7 @@ namespace Monster
             }
         }
 
-        // 아이템 ID에 해당하는 정보를 반환합니다.
+        // 아이템 ID에 해당하는 정보 반환
         public ItemInfo GetItemInfo(int itemId)
         {
             if (mIsLoaded != true)
@@ -177,7 +177,7 @@ namespace Monster
             return null;
         }
 
-        // 아이템 ID에 해당하는 카테고리를 반환합니다.
+        // 아이템 ID에 해당하는 카테고리 반환
         public EItemCategoryType GetItemCategoryType(int itemId)
         {
             ItemInfo itemInfo = GetItemInfo(itemId);
@@ -190,7 +190,7 @@ namespace Monster
             return ConvertCategoryType(itemInfo.mCategory);
         }
 
-        // 문자열 카테고리를 Enum으로 변환합니다.
+        // 문자열 카테고리를 Enum으로 변환
         private EItemCategoryType ConvertCategoryType(string category)
         {
             EItemCategoryType categoryType;

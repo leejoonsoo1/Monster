@@ -22,7 +22,7 @@ namespace Monster
             mItemDatabase = itemDatabase;
         }
 
-        // 아이템을 획득합니다.
+        // 아이템 획득
         public bool AddItem(int itemId, int count)
         {
             if (itemId <= 0 || count <= 0)
@@ -54,7 +54,7 @@ namespace Monster
             return true;
         }
 
-        // 아이템 제거합니다.
+        // 아이템 제거
         public bool RemoveItem(int itemId, int count)
         {
             if (itemId <= 0 || count <= 0)

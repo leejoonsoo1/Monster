@@ -86,14 +86,14 @@ namespace Monster
                 return;
             }
 
-            // 워프 위치가 속한 Grid 셀을 구합니다.
+            // 워프 위치가 속한 Grid 셀 계산
             Vector3Int targetCell = mGrid.WorldToCell(mTargetPosition.position);
 
-            // 해당 셀의 정확한 중앙 좌표를 구합니다.
+            // 해당 셀의 정확한 중앙 좌표 계산
             Vector3 targetCenter = mGrid.GetCellCenterWorld(targetCell);
 
-            // 워프 위치 자체가 아니라 
-            // Grid 셀의 정중앙으로 Player를 이동시킵니다.
+            // 워프 지점이 속한 Grid 셀을 기준으로
+            // 셀 정중앙에 Player 배치
             mPlayer.transform.position = new Vector3(targetCenter.x, targetCenter.y, mPlayer.transform.position.z);
         }
     }

@@ -31,16 +31,16 @@ namespace Monster
             Door
         }
 
-        // Gird 아래에 배치된 모든 Tilemap을 저장합니다.
+        // Grid 아래에 배치된 모든 Tilemap 저장
         private Tilemap[] mTilemaps;
 
-        // TilemapManager 목록을 다시 가져오기 위해 Grid를 저장합니다.
+        // Tilemap 목록을 다시 조회하기 위해 Grid 저장
         private Grid mGrid;
 
-        // 현재 씬에서 사용할 TilemapManager입니다.
+        // 현재 씬에서 사용할 TilemapManager
         public static TilemapManager Instance { get; private set; }
 
-        // RPGGame에서 호출합니다.
+        // RPGGame에서 호출
         public void Initialize(Tilemap[] tilemaps)
         {
             mTilemaps = tilemaps;
@@ -50,7 +50,7 @@ namespace Monster
                 return;
             }
 
-            // Tilemap들의 부모에 있는 Grid를 저장합니다.
+            // Tilemap의 부모 Grid 저장
             mGrid = mTilemaps[0].GetComponentInParent<Grid>();
 
             if (mGrid == null)
@@ -64,8 +64,8 @@ namespace Monster
         }
 
         // <summary>
-        // 현재 Grid 아래에 존재하는 모든 Tilemap을 다시 가져옵니다.
-        // Player가 한 칸 이동할 때마다 호출합니다.
+        // 현재 Grid 아래의 모든 Tilemap 다시 조회
+        // Player가 한 칸 이동할 때마다 호출
         // </summary>
         public void RefreshTilemaps()
         {
@@ -80,7 +80,7 @@ namespace Monster
         }
 
         // <summary>
-        // 전달받은 셀에 존재하는 이동 불가 타일 종류를 반환합니다.
+        // 전달받은 셀에 있는 이동 불가 타일 종류 반환
         // </summary>
         public List<EBlockedTileType> GetBlockedTileTypes(Vector3Int cellPosition)
         {
@@ -91,7 +91,7 @@ namespace Monster
                 return blockedTileTypes;
             }
 
-            // 해당 셀에 타일이 있는 모든 TIlemap을 확인합니다.
+            // 해당 셀에 타일이 있는 모든 Tilemap 확인
             foreach (Tilemap tilemap in mTilemaps)
             {
                 if (tilemap == null)
@@ -99,16 +99,16 @@ namespace Monster
                     continue;
                 }
 
-                // 현재 Tilemap의 해당 셀에 타일이 없으면 건너뜁니다.
+                // 현재 Tilemap의 해당 셀에 타일이 없으면 건너뛰기
                 if (tilemap.HasTile(cellPosition) != true)
                 {
                     continue;
                 }
 
-                // TIlemap 오브젝트 이름을 이동 불가 enum으로 변환합니다.
+                // Tilemap 오브젝트 이름을 이동 불가 enum으로 변환
                 bool isBlockedTile = Enum.TryParse(tilemap.gameObject.name, true, out EBlockedTileType blockedTileType);
 
-                // 이동 불가 enum에 등록된 Tilemap이면 목록에 추가합니다.
+                // 이동 불가 enum에 등록된 Tilemap이면 목록에 추가
                 if (isBlockedTile)
                 {
                     blockedTileTypes.Add(blockedTileType);
@@ -121,7 +121,7 @@ namespace Monster
         }
 
         // <summary>
-        // 이동 불가 타일이 하나라도 있으면 해당 셀로 이동할 수 없습니다.
+        // 이동 불가 타일이 하나라도 있으면 해당 셀로 이동 불가
         // </summary>
         public bool IsWalkable(List<EBlockedTileType> blockedTileTypes)
         {
@@ -129,11 +129,11 @@ namespace Monster
         }
 
         // <summary>
-        // 목표 셀에 장애물이 없고 실제로 디딜 타일이 있는지 확인합니다.
+        // 목표 셀의 장애물 유무와 디딜 타일 존재 여부 확인
         // </summary>
         public bool IsWalkable(Vector3Int cellPosition)
         {
-            // 타일맵이 준비되지 않았거나 도착할 셀에 장애물이 있으면 착지할 수 없습니다.
+            // 타일맵이 준비되지 않았거나 도착할 셀에 장애물이 있으면 착지 불가
             if (mTilemaps == null || !IsWalkable(GetBlockedTileTypes(cellPosition)))
             {
                 return false;
@@ -141,13 +141,13 @@ namespace Monster
 
             foreach (Tilemap tilemap in mTilemaps)
             {
-                // 해당 셀에 타일이 없는 타일맵은 건너뜁니다.
+                // 해당 셀에 타일이 없는 타일맵은 건너뛰기
                 if (tilemap == null || !tilemap.HasTile(cellPosition))
                 {
                     continue;
                 }
 
-                // 이동 가능한 타일과 현재 맵의 수풀 레이어인 Grace를 착지할 수 있는 곳으로 봅니다.
+                // 이동 가능한 타일과 현재 맵의 수풀 레이어인 Grace를 착지 가능 지점으로 판정
                 string layerName = tilemap.gameObject.name;
                 if (Enum.TryParse(layerName, true, out EWalkableTileType _) ||
                     string.Equals(layerName, "Grace", StringComparison.OrdinalIgnoreCase))
@@ -159,7 +159,7 @@ namespace Monster
             return false;
         }
 
-        // 지정한 셀에 Hill 타일이 있는지 확인합니다.
+        // 지정한 셀에 Hill 타일이 있는지 확인
         public bool IsHillTile(Vector3Int cellPosition)
         {
             if (mTilemaps == null)
@@ -174,7 +174,7 @@ namespace Monster
                     continue;
                 }
 
-                // Tilemap 이름이 Hill이고 해당 셀에 타일이 있는지 확인합니다.
+                // Tilemap 이름이 Hill이고 해당 셀에 타일이 있는지 확인
                 if (string.Equals(tilemap.gameObject.name, EBlockedTileType.Hill.ToString(), StringComparison.OrdinalIgnoreCase) && tilemap.HasTile(cellPosition))
                 {
                     return true;
@@ -184,7 +184,7 @@ namespace Monster
             return false;
         }
 
-        // 현재 셀이 수풀인지 확인합니다.
+        // 현재 셀의 수풀 여부 확인
         public bool IsGrassTile(Vector3Int cellPosition)
         {
             if (mTilemaps == null)
@@ -192,7 +192,7 @@ namespace Monster
                 return false;
             }
 
-            // 현재 Grid Cell에 어떤 Tilemap의 타일이 존재하는지 검사합니다.
+            // 현재 Grid Cell에 타일이 있는 Tilemap 검사
             foreach (Tilemap tilemap in mTilemaps)
             {
                 if (tilemap == null)

@@ -27,7 +27,7 @@ namespace Monster
                 return false;
             }
 
-            // 수풀 위로 이동을 완료한 횟수만 누적합니다.
+            // 수풀 위로 이동을 완료한 횟수만 누적
             mGrassStepCount++;
 
             if (mGrassStepCount < StepsPerEncounter)

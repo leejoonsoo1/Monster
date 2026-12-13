@@ -20,7 +20,7 @@ namespace Monster
         public bool     mCanSell;      // 판매 가능 여부
     }
 
-    // JSON 최상위 배열을 읽기 위한 클래스입니다.
+    // JSON 최상위 배열을 읽기 위한 클래스
     [Serializable]
     public class ItemInfoJson
     {
