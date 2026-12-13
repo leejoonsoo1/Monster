@@ -4,23 +4,23 @@ using UnityGameFramework.Runtime;
 namespace Monster
 {
     // <summary>
-    // 게임에서 사용하는 씬 전환을 관리하는 클래스.
-    // Logo, Main, Battle 같은 씬 로드를 담당.
+    // 게임에서 사용하는 씬 전환을 관리하는 클래스
+    // Logo, Main, Battle 등의 씬 로드 담당
     // </summary>
     public class GameSceneManager
     {
         // <summary>
-        // Logo 씬 이름.
+        // Logo 씬 이름
         // </summary>
         private const string mLogoSceneName = "Logo";
 
         // <summary>
-        // Main 씬 이름.
+        // Main 씬 이름
         // </summary>
         private const string mMainSceneName = "Main";
 
         // <summary>
-        // Battle 씬 이름.
+        // Battle 씬 이름
         // </summary>
         private const string mBattleSceneName = "Battle";
 

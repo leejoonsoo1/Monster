@@ -5,14 +5,14 @@ namespace Monster
 {
     public class BattleBackgroundUI : UIFormLogic
     {
-        // Bttle Background의 가로 크기입니다.
+        // Battle Background의 가로 크기
         private const float mWidth = 1440f;
 
-        // Battle Background의 세로 크기입니다.
+        // Battle Background의 세로 크기
         private const float mHeight = 810;
 
-        // 배경 이미지가 들어갈 RectTransform입니다.
-        // Prefab에 별도의 BackgroundRoot가 있다면 Inspector에서 연결합니다.
+        // 배경 이미지가 들어갈 RectTransform
+        // Prefab에 별도의 BackgroundRoot가 있으면 Inspector에서 연결
         //[SerializeField]
         //private RectTransform mBackgroundRoot;
         protected internal override void OnOpen(object userData)
@@ -22,7 +22,7 @@ namespace Monster
 
             Log.Info("BattleBackgroundUI : Open");
 
-            // 배경은 월드 Entity 뒤에, 명령/상태 UI는 Overlay로 그립니다.
+            // 배경은 월드 Entity 뒤에 배치하고 명령 및 상태 UI는 Overlay로 표시
             Canvas backgroundCanvas = GetComponentInParent<Canvas>();
             Camera battleCamera     = Camera.main;
 
@@ -35,7 +35,7 @@ namespace Monster
                 backgroundCanvas.sortingOrder   = -1000;
             }
 
-            // 현재 배경 UI Form의 RectTransform을 가져옵니다.
+            // 현재 배경 UI Form의 RectTransform 조회
             RectTransform rectTransform = transform as RectTransform;
 
             if (rectTransform == null)
@@ -49,7 +49,7 @@ namespace Monster
             // Anchor 설정
             // =========================================
 
-            // UI Group의 위쪽 중앙을 기준으로 설정합니다.
+            // UI Group의 위쪽 중앙을 기준으로 설정
             rectTransform.anchorMin = new Vector2(0.5f, 1f);
             rectTransform.anchorMax = new Vector2(0.5f, 1f);
 
@@ -59,7 +59,7 @@ namespace Monster
             // 위치 설정
             // =========================================
 
-            // 화면 상단 중앙에 배치합니다.
+            // 화면 상단 중앙에 배치
             rectTransform.anchoredPosition = Vector2.zero;
 
             // =========================================
@@ -74,7 +74,7 @@ namespace Monster
 
             Log.Info("BattleBackgroundUI : Close");
 
-            // 부모 UIFormLogic의 종료 처리를 호출합니다.
+            // 부모 UIFormLogic의 종료 처리 호출
             base.OnClose(isShutdown, userData);
         }
     }

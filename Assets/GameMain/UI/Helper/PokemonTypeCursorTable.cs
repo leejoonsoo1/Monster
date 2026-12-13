@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Monster
 {
-    // 기술 타입별 커서 스프라이트 이름을 관리합니다.
+    // 기술 타입별 커서 스프라이트 이름 관리
     public static class PokemonTypeCursorTable
     {
         // Key : JSON의 기술 타입 문자열
@@ -31,7 +31,7 @@ namespace Monster
                 {"Dark",     ("cursor_fight_34", "cursor_fight_35" ) }
             };
 
-        // 타입이 테이블에 존재하는지 확인합니다.
+        // 테이블에 해당 타입이 있는지 확인
         public static bool ContainsType(string type)
         {
             if (string.IsNullOrEmpty(type) == true)
@@ -42,7 +42,7 @@ namespace Monster
             return mCursorTable.ContainsKey(type);
         }
 
-        // 타입에 해당하는 스프라이트 이름 2개를 반환합니다.
+        // 타입에 해당하는 스프라이트 이름 2개 반환
         public static bool TryGetSpriteNames(string type, out string inactiveSpriteName, out string activeSpriteName)
         {
             inactiveSpriteName  = null;
@@ -66,7 +66,7 @@ namespace Monster
             return true;
         }
 
-        // 타입과 선택 여부에 맞는 스프라이트 이름을 반환합니다.
+        // 타입과 선택 여부에 맞는 스프라이트 이름 반환
         public static string GetSpriteName(string type, bool isActive)
         {
             if (string.IsNullOrEmpty(type) == true)

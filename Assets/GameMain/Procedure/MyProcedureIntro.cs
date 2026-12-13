@@ -26,29 +26,29 @@ namespace Monster
 
         protected override void OnEnter(ProcedureOwner procedureOwner)
         {
-            // 부모 Procedure의 OnEnter를 먼저 호출합니다.
+            // 부모 Procedure의 OnEnter 먼저 호출
             base.OnEnter(procedureOwner);
 
             Log.Info("MyProcedureIntro Enter");
 
-            // Intro Procedure에서 사용하는 상태값을 초기화합니다.
+            // Intro Procedure에서 사용하는 상태값 초기화
             mSceneLoaded    = false;
             mChangeToMain   = false;
 
-            // GameFramework의 EventComponent를 가져옵니다. 
-            // Scene Load 성공 이벤트를 받을 때 사용합니다.
+            // GameFramework의 EventComponent 조회
+            // Scene Load 성공 이벤트 수신에 사용
             mEventComponent = GameEntry.GetComponent<EventComponent>();
 
-            // GameFramework의 SceneComponent를 가져옵니다.
-            // Logo Scene을 로드할 때 사용합니다.
+            // GameFramework의 SceneComponent 조회
+            // Logo Scene 로드에 사용
             mSceneComponent = GameEntry.GetComponent<SceneComponent>();
 
-            // GameFramework의 UIComponent를 가져옵니다.
-            // 게임 시작 시 Battle UI Group을 미리 생성할 때 사용합니다.
+            // GameFramework의 UIComponent 조회
+            // 게임 시작 시 Battle UI Group을 미리 생성하는 데 사용
             UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
 
             // EventComponent가 존재하지 않는다면
-            // Scene Load 이벤트를 처리할 수 없으므로 종료합니다.
+            // Scene Load 이벤트를 처리할 수 없으므로 종료
             if (mEventComponent == null)
             {
                 Log.Error("EventComponent가 GameFramework 오브젝트에 없습니다.");
@@ -57,7 +57,7 @@ namespace Monster
             }
 
             // SceneComponent가 존재하지 않는다면
-            // Logo Scene을 로드할 수 없으므로 종료합니다.
+            // Logo Scene을 로드할 수 없으므로 종료
             if (mSceneComponent == null)
             {
                 Log.Error("SceneComponent가 GameFramework 오브젝트에 없습니다.");
@@ -66,7 +66,7 @@ namespace Monster
             }
 
             // UIComponent가 존재하지 않는다면
-            // Battle UI Group을 생성할 수 없으므로 종료합니다.
+            // Battle UI Group을 생성할 수 없으므로 종료
             if (uiComponent == null)
             {
                 Log.Error("UIComponent가 GameFramework 오브젝트에 없습니다.");
@@ -74,19 +74,19 @@ namespace Monster
                 return;
             }
 
-            // 게임 시작 시 Battle UI Group을 미리 생성합니다.
+            // 게임 시작 시 Battle UI Group 미리 생성
             // Runtime UIManager에 Batle UI Group이
-            // 이미 존재하는지 먼저 확인합니다.
+            // 이미 존재하는지 먼저 확인
             if (uiComponent.HasUIGroup("Battle") != true)
             {
                 Log.Info("Battle UI Group 생성 시작");
 
                 // Battle이라는 이름의 UI Group을
-                // Depth 0으로 생성합니다.
+                // Depth 0으로 생성
                 bool addResult = uiComponent.AddUIGroup("Battle", 0);
 
                 // UI Group 생성에 실패했다면
-                // 이후 Battle에서 OpenUIForm을 사용할 수 없습니다.
+                // 이후 Battle에서 OpenUIForm 사용 불가
                 if (addResult != true)
                 {
                     Log.Error("Batle UI Group 생성 실패");
@@ -98,12 +98,12 @@ namespace Monster
             }
             else
             {
-                // 이미 등록되어 있다면 다시 생성하지 않습니다.
+                // 이미 등록되어 있다면 재생성 생략
                 Log.Info("Battle UI Group이 이미 존재합니다.");
             }
 
             // Battle UI Group이 실제 Runtime UIManager에
-            // 등록되었는지 마지막으로 확인합니다.
+            // 등록되었는지 최종 확인
             if (uiComponent.HasUIGroup("Battle") != true)
             {
                 Log.Error("Battle UI Group이 Runtime에 존재하지 않습니다.");
@@ -127,12 +127,12 @@ namespace Monster
             }
 
             // Battle UI Group 생성이 끝난 후
-            // 기존 Intro Scene 로드를 진행합니다.
+            // 기존 Intro Scene 로드 진행
 
-            // Intro Scene Load 성공 이벤트를 등록합니다.
+            // Intro Scene Load 성공 이벤트 등록
             mEventComponent.Subscribe(LoadSceneSuccessEventArgs.EventId, OnLoadSceneSuccess);
 
-            // Logo Scene을 로드합니다.
+            // Logo Scene 로드
             mSceneComponent.LoadScene(IntroSceneAssetName);
         }
 

@@ -2,10 +2,10 @@ using System.Collections.Generic;
 
 namespace Monster
 {
-    // JSON에 기록된 포켓몬 타입을 정의합니다.
+    // JSON에 기록된 포켓몬 타입 정의
     public enum EPokemonType
     {
-        // 타입이 없거나 JSON에서 읽을 수 없는 경우에 사용합니다.
+        // 타입이 없거나 JSON에서 읽을 수 없는 경우 사용
         None = 0,
         Normal,
         Fire,
@@ -27,7 +27,7 @@ namespace Monster
         Fairy
     }
 
-    // 포켓몬의 기본 정보 및 능력치를 관리합니다.
+    // 포켓몬의 기본 정보 및 능력치 관리
     public class  PokemonData
     {
         public int PokemonId    { get; private set; }
@@ -44,10 +44,10 @@ namespace Monster
         public int SpDefense    { get; private set; }
         public int Speed        { get; private set; }
 
-        // 현재 포켓몬이 사용할 수 있는 기술을 JSON에 등록된 순서로 보관합니다.
+        // 현재 포켓몬이 사용할 수 있는 기술을 JSON 등록 순서대로 보관
         public IReadOnlyList<PokemonSkillInfo> Skills { get; private set; }
 
-        // JSON에서 읽은 정보로 포켓몬 개체의 전투 데이터를 초기화합니다.
+        // JSON에서 읽은 정보로 포켓몬 개체의 전투 데이터 초기화
         public PokemonData(PokemonInfo pokemonInfo)
         {
             if (pokemonInfo == null)
@@ -59,7 +59,7 @@ namespace Monster
             Name        = pokemonInfo.Name;
             Level       = pokemonInfo.Level;
 
-            // 대소문자 구분 없이 타입을 읽고, 변환할 수 없는 경우 None을 사용합니다.
+            // 대소문자 구분 없이 타입을 읽고 변환 실패 시 None 사용
             EPokemonType primaryType;
             EPokemonType secondaryType;
 
@@ -81,7 +81,7 @@ namespace Monster
                 SecondaryType = EPokemonType.None;
             }
 
-            // 최대 체력은 0 이상이며, 현재 체력은 최대 체력 범위로 제한합니다.
+            // 최대 체력은 0 이상, 현재 체력은 0에서 최대 체력 사이로 제한
             MaxHP       = System.Math.Max(0, pokemonInfo.MaxHP);
             CurrentHP   = System.Math.Clamp(pokemonInfo.CurrentHP, 0, MaxHP);
 
@@ -101,7 +101,7 @@ namespace Monster
                 Skills = System.Array.Empty<PokemonSkillInfo>();
             }
 
-            // 전투 중 PP가 바뀌어도 원본 데이터와 다른 개체에 영향을 주지 않도록 기술을 복사합니다.
+            // 전투 중 PP 변경이 원본 데이터나 다른 개체에 영향을 주지 않도록 기술 복사
             PokemonSkillInfo[] originalSkills;
 
             if (pokemonInfo.Skills == null)
@@ -121,7 +121,7 @@ namespace Monster
 
                 if (skill == null)
                 {
-                    // 메뉴에서 기술 순서가 밀리지 않도록 빈 슬롯을 유지합니다.
+                    // 메뉴에서 기술 순서가 밀리지 않도록 빈 슬롯 유지
                     continue;
                 }
 
@@ -141,7 +141,7 @@ namespace Monster
             Skills = ownedSkills;
         }
 
-        // 받은 체력 값을 0에서 최대 체력 사이로 제한해 저장합니다.
+        // 전달받은 체력 값을 0에서 최대 체력 사이로 제한해 저장
         public void SetHP(int hp)
         {
             CurrentHP = System.Math.Clamp(hp, 0, MaxHP);

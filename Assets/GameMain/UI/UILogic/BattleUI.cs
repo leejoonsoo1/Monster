@@ -11,7 +11,7 @@ namespace Monster
         private const float mWidth = 1440f;
         private const float mHeight = 1080f;
 
-        // C키를 누르지 않았을 때 메시지를 표시하는 시간입니다.
+        // C키 입력이 없을 때의 메시지 표시 시간
         private const float mMessageDuration = 5f;
 
         [SerializeField] private Transform mEnemyStatusRoot;
@@ -24,14 +24,14 @@ namespace Monster
 
         [SerializeField] private Sprite[] mFightCursorSprites;
 
-        // 기술 버튼의 이미지와 라벨을 저장합니다.
+        // 기술 버튼 이미지와 라벨 저장
         private readonly Image[] mSkillImages = new Image[4];
         private readonly TMP_Text[] mSkillLabels = new TMP_Text[4];
         private readonly Dictionary<string, Sprite> mFightCursorByName = new Dictionary<string, Sprite>();
         private IReadOnlyList<PokemonSkillInfo> mFightSkills;
         private int mSelectedSkillIndex = -1;
 
-        // 전투 메세지 배경 및 텍스트
+        // 전투 메시지 배경 및 텍스트
         [SerializeField] private Transform  mMessagePanel;
         [SerializeField] private TMP_Text   mMessageLabel;
 
@@ -40,7 +40,7 @@ namespace Monster
         [SerializeField] private RectTransform mPlayerStatus1;
         [SerializeField] private RectTransform mPlayerStatus2;
 
-        // 싱글 배틀에 참가하는 상대와 아군 포켓몬의 상태창입니다.
+        // 싱글 배틀에 참가한 상대와 아군 포켓몬의 상태창
         [SerializeField] private PokemonStatusView mEnemyStatusView = new PokemonStatusView();
         [SerializeField] private PokemonStatusView mPlayerStatusView = new PokemonStatusView();
 
@@ -54,7 +54,7 @@ namespace Monster
         [SerializeField] private Sprite mPokemonSelectedSprite;
         [SerializeField] private Sprite mRunSelectedSprite;
 
-        // 버튼 상태를 BattleUI에서 직접 관리합니다.
+        // BattleUI에서 버튼 상태 직접 관리
         private Image[] mButtonImages;
         private Sprite[] mNormalSprites;
         private Sprite[] mSelectedSprites;
@@ -71,7 +71,7 @@ namespace Monster
         // 도망 메시지 경과 시간
         private float mEscapeElapsedSeconds = 0f;
 
-        // 도망 메시지가 끝날 때까지 배틀 진행을 기다리게 합니다.
+        // 도망 메시지 출력이 끝날 때까지 배틀 진행 보류
         internal bool IsEscapePlaying => mIsEscapePlaying;
 
         private MyProcedureBattle mBattleProcedure;
@@ -86,16 +86,25 @@ namespace Monster
         private int mSelectedIndex      = 0;
         private bool mIsFightMenuOpen   = false;
 
-        // 전투 메시지를 순서대로 저장합니다.
+        // 포켓몬 파티 UI 리소스 정보
+        private const string mPokemonPartyUIAssetName = "PokemonPartyUI";
+        private const string mPokemonPartyUIGroupName = "Menu";
+
+        private const int mPokemonPartyButtonIndex = 2;
+
+        // 포켓몬 파티 UI의 SerialId
+        private int mPokemonPartyUISerialId = 0;
+
+        // 전투 메시지 순차 저장
         private readonly Queue<string> mBattleMessages = new Queue<string>();
-        // 전투 메시지 경과 시간입니다.
+        // 전투 메시지 경과 시간
         private float mBattleMessageElapsedSeconds = 0f;
-        // 메시지가 표시된 프레임입니다.
+        // 메시지가 표시된 프레임
         private int mBattleMessageFrame = -1;
-        // 전투 메시지 출력 상태입니다
+        // 전투 메시지 출력 상태
         internal bool IsBattleMessagePlaying { get; private set; }
 
-        // 전투 시작 메시지 출력 여부입니다.
+        // 전투 시작 메시지 출력 여부
         internal bool IsIntroPlaying { get { return mIsIntroPlaying; } }
 
         protected internal override void OnOpen(object userData)
@@ -108,7 +117,7 @@ namespace Monster
 
             if (rootRect != null)
             {
-                // 백그라운드와 같은 너비와 상단 중앙 기준을 사용하여 좌우 끝을 맞춥니다.
+                // 백그라운드와 같은 너비로 상단 중앙에 배치해 좌우 끝 정렬
                 rootRect.anchorMin          = new Vector2(0.5f, 1f);
                 rootRect.anchorMax          = new Vector2(0.5f, 1f);
                 rootRect.pivot              = new Vector2(0.5f, 1f);
@@ -138,7 +147,7 @@ namespace Monster
             SetUIRect(mPlayerStatusRoot,    new Vector2(1f, 0f),    new Vector2(1f, 0f),    new Vector2(0f, 300f),  new Vector2(600f, 180f),    new Vector2(mWidth * 0.5f, -mHeight + 300f));
             SetUIRect(mBottomRoot,          new Vector2(0.5f, 1f),  new Vector2(0.5f, 1f),  new Vector2(0f, -810f), new Vector2(1440f, 270f),   new Vector2(0f, -810f));
 
-            // FightMenu SetUIRect() 호출합니다.
+            // FightMenu에 SetUIRect() 호출
             if (mFightMenu == null)
             {
                 mFightMenu = transform.Find("FIghtMenu");
@@ -155,10 +164,10 @@ namespace Monster
             // 기술 버튼과 이름 라벨 위치 설정
             InitializeSkillButtons();
 
-            // 상대 체력바의 왼쪽 끝을 백그라운드의 왼쪽 가장자리에 붙입니다.
+            // 상대 체력바의 왼쪽 끝을 백그라운드 왼쪽 가장자리에 정렬
             SetUIRect(mEnemyStatus1, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(400f, 120f), new Vector2(0f, -80f));
 
-            // 아군 체력바는 25% 크게 표시하고 오른쪽 끝을 백그라운드의 오른쪽 가장자리에 붙입니다.
+            // 아군 체력바를 25% 확대하고 오른쪽 끝을 백그라운드 오른쪽 가장자리에 정렬
             SetUIRect(mPlayerStatus1, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(500f, 150f), new Vector2(0f, 90f));
 
             SetUIVisible(mEnemyStatus1, true);
@@ -166,7 +175,7 @@ namespace Monster
             SetUIVisible(mPlayerStatus1, true);
             //SetStatusVisible(mPlayerStatus2,    false);
 
-            // Inspector 연결 없이 부모 Root에서 2번 상태창을 찾습니다.
+            // Inspector 연결이 없으면 부모 Root에서 2번 상태창 검색
             Transform enemyStatus2  = mEnemyStatus2;
             Transform playerStatus2 = mPlayerStatus2;
 
@@ -180,18 +189,18 @@ namespace Monster
                 playerStatus2 = mPlayerStatusRoot.Find("PlayerStatus2");
             }
 
-            // 싱글 배틀에서는 2번 상태창을 비활성화합니다.
+            // 싱글 배틀에서 2번 상태창 비활성화
             SetUIVisible(enemyStatus2, false);
             SetUIVisible(playerStatus2, false);
 
 
-            // 하단 버튼의 기본 Sprite와 선택 Sprite를 초기화합니다.
+            // 하단 버튼의 기본 Sprite와 선택 Sprite 초기화
             InitializeButtons();
 
             // 기본 전투 명령 안내 라벨 초기화
             InitializeCommandLabel();
 
-            // BattleProcedure를 가져옵니다.
+            // 현재 BattleProcedure 조회
             mBattleProcedure = GameEntry.GetComponent<ProcedureComponent>().CurrentProcedure as MyProcedureBattle;
 
             if (mBattleProcedure == null)
@@ -199,18 +208,18 @@ namespace Monster
                 Log.Error("BattleUI : ProcedureComponent가 없습니다.");
             }
 
-            // 전투 시작 안내를 먼저 출력합니다.
+            // 전투 시작 안내 우선 출력
             BeginBattleIntro(userData);
 
             Log.Info("BattleUI : Single Battle UI 활성화 완료");
         }
 
-        // BattleBottomUI의 방향키 입력 처리를 통합합니다.
+        // BattleBottomUI의 방향키 입력 처리 통합
         protected internal override void OnUpdate(float elapseSeconds, float realElapseSeconds)
         {
             base.OnUpdate(elapseSeconds, realElapseSeconds);
 
-            // 전투 시작 메시지가 우선입니다.
+            // 전투 시작 메시지 우선 처리
             if (mIsIntroPlaying == true)
             {
                 UpdateBattleIntro(realElapseSeconds);
@@ -218,7 +227,7 @@ namespace Monster
                 return;
             }
 
-            // 도망 메시지를 표시하는 동안에는 명령 메뉴 입력을 처리하지 않습니다.
+            // 도망 메시지 표시 중 명령 메뉴 입력 차단
             if (mIsEscapePlaying)
             {
                 UpdateBattleEscape(realElapseSeconds);
@@ -226,7 +235,7 @@ namespace Monster
                 return;
             }
 
-            // 전투 메시지를 출력하는 동안에는 메뉴 입력을 처리하지 않습니다.
+            // 전투 메시지 출력 중 메뉴 입력 차단
             if (IsBattleMessagePlaying == true)
             {
                 UpdateBattleMessage(realElapseSeconds);
@@ -234,14 +243,14 @@ namespace Monster
                 return;
             }
 
-            // 전투 명령을 입력할 수 있는 상태인지 확인합니다.
+            // 전투 명령 입력 가능 여부 확인
             if (mBattleProcedure == null || mBattleProcedure.CanAcceptBattleInput != true)
             {
                 return;
             }
 
             // 가방이 열려 있으면 전투 입력 차단
-            if (IsBagUIOpen() == true)
+            if (IsBagUIOpen() == true || IsPokemonPartyUIOpen() == true)
             {
                 return;
             }
@@ -251,22 +260,22 @@ namespace Monster
                 return;
             }
 
-            // FightMenu가 열려있으면 방향키 입력을 무시합니다.
+            // FightMenu가 열려 있으면 기본 메뉴의 방향키 입력 무시
             if (mIsFightMenuOpen == true)
             {
                 UpdateFightMenu();
 
-                // 기존 CommandMenu의 입별 처리는 실행하지 않습니다.
+                // 기존 CommandMenu의 입력 처리 생략
                 return;
             }
 
-            // 턴이 끝나 명령을 받을 수 있을 때 기본 메뉴를 다시 표시합니다.
+            // 턴 종료 후 명령 입력이 가능해지면 기본 메뉴 다시 표시
             SetUIVisible(mBottomRoot, true);
 
             UpdateCommandMenu();
         }
 
-        // 무엇을 할까? 라벨의 위치와 내용을 설정합니다.
+        // '무엇을 할까?' 라벨 위치와 내용 설정
         private void InitializeCommandLabel()
         {
             if (mBottomRoot == null)
@@ -300,7 +309,7 @@ namespace Monster
             mCommandLabel.text = "무엇을 할까?";
         }
 
-        // 기술 버튼 4개와 라벨 위치를 초기화합니다.
+        // 기술 버튼 4개와 라벨 위치 초기화
         private void InitializeSkillButtons()
         {
             if (mFightMenu == null)
@@ -310,7 +319,7 @@ namespace Monster
                 return;
             }
 
-            // 기술 버튼의 배치 좌표입니다.
+            // 기술 버튼 배치 좌표
             Vector2[] positions =
             {
                 new Vector2(-445f, 65f),
@@ -319,13 +328,13 @@ namespace Monster
                 new Vector2(75f, -65f)
             };
 
-            // 기술 버튼의 크기입니다.
+            // 기술 버튼 크기
             Vector2 buttonSize = new Vector2(490f, 110f);
 
-            // 기술 이름 라벨의 크기입니다.
+            // 기술 이름 라벨 크기
             Vector2 labelSize = new Vector2(450f, 90f);
 
-            // 타입 테이블이 반환하는 이름으로 스프라이트를 찾을 수 있게 합니다.
+            // 타입 테이블이 반환하는 이름으로 스프라이트를 조회할 수 있도록 사전 구성
             mFightCursorByName.Clear();
 
             if (mFightCursorSprites != null)
@@ -344,7 +353,7 @@ namespace Monster
                 mSkillImages[index] = null;
                 mSkillLabels[index] = null;
 
-                // SkillButton0~3을 이름으로 검색합니다.
+                // 이름으로 SkillButton0~3 검색
                 Transform skillButton = mFightMenu.Find($"SkillButton{index}");
 
                 if (skillButton == null)
@@ -357,7 +366,7 @@ namespace Monster
                 // 기술 버튼 위치 설정
                 SetUIRect(skillButton, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), positions[index], buttonSize, positions[index]);
 
-                // 기술 버튼의 Image 컴포넌트를 확인합니다.
+                // 기술 버튼의 Image 컴포넌트 확인
                 Image skillImage = skillButton.GetComponent<Image>();
                 mSkillImages[index] = skillImage;
 
@@ -367,7 +376,7 @@ namespace Monster
                 }
                 else
                 {
-                    // 원본 Sprite 색상을 유지합니다.
+                    // 원본 Sprite 색상 유지
                     skillImage.color = Color.white;
 
                 }
@@ -407,7 +416,7 @@ namespace Monster
             }
         }
 
-        // 비어 있는 칸을 건너뛰고 첫 번째 기술을 선택합니다.
+        // 빈칸을 건너뛰고 첫 번째 기술 선택
         private void ResetFightSelection()
         {
             mSelectedSkillIndex = -1;
@@ -433,7 +442,7 @@ namespace Monster
             return mFightSkills[index];
         }
 
-        // 기술 이름과 해당 타입의 선택 상태에 맞는 버튼 이미지를 적용합니다.
+        // 기술 이름 표시 및 타입과 선택 상태에 맞는 버튼 이미지 적용
         private void RefreshSkillButtons()
         {
             for (int index = 0; index < mSkillImages.Length; index++)
@@ -456,7 +465,7 @@ namespace Monster
                 Sprite sprite;
                 if (spriteName == null || !mFightCursorByName.TryGetValue(spriteName, out sprite))
                 {
-                    // 타입 이미지가 없는 경우에는 일반 타입 이미지를 사용합니다.
+                    // 해당 타입의 이미지가 없으면 일반 타입 이미지 사용
                     mFightCursorByName.TryGetValue(PokemonTypeCursorTable.GetSpriteName("Normal", isSelected), out sprite);
                 }
 
@@ -468,7 +477,7 @@ namespace Monster
             }
         }
 
-        // 포켓몬 정보를 가져와 메시지를 시작합니다.
+        // 포켓몬 정보 조회 후 전투 시작 메시지 출력
         private void BeginBattleIntro(object userData)
         {
             mIsIntroPlaying = false;
@@ -476,7 +485,7 @@ namespace Monster
             mIntroElapsedSeconds = 0f;
             mIntroPlayerName = null;
 
-            // Inspector 연결이 없으면 오브젝트 이름으로 검색합니다.
+            // Inspector 연결이 없으면 오브젝트 이름으로 검색
             if (mMessagePanel == null)
             {
                 mMessagePanel = transform.Find("overlay_message");
@@ -516,10 +525,10 @@ namespace Monster
                 return;
             }
 
-            // 적 포켓몬의 도감 번호로 정보를 조회합니다.
+            // 도감 번호로 적 포켓몬 정보 조회
             PokemonInfo enemyPokemon = game.PokemonDatabase.GetPokemonInfo(enemyPokemonId);
 
-            // 현재 파티 첫 번째 포켓몬을 가져옵니다.
+            // 현재 파티의 첫 번째 포켓몬 조회
             PokemonData playerPokemon = game.PokemonPartyManager.GetPokemon(0);
 
             if (enemyPokemon == null || playerPokemon == null)
@@ -529,14 +538,14 @@ namespace Monster
                 return;
             }
 
-            // 아군 포켓몬 이름을 저장합니다.
+            // 아군 포켓몬 이름 저장
             mIntroPlayerName        = playerPokemon.Name;
 
             mIntroMessageIndex      = 0;
             mIntroElapsedSeconds    = 0f;
             mIsIntroPlaying         = true;
 
-            // 포켓몬 이름의 마지막 한글 글자에 받침이 있으면 '이'를 사용합니다.
+            // 포켓몬 이름의 마지막 한글 음절에 받침이 있으면 조사 '이' 사용
             string enemyName = enemyPokemon.Name;
             string subjectParticle = "가";
             if (!string.IsNullOrEmpty(enemyName))
@@ -548,13 +557,13 @@ namespace Monster
                 }
             }
 
-            // 첫 번째 메시지를 출력합니다.
+            // 첫 번째 메시지 출력
             ShowBattleMessage($"야생의 {enemyName}{subjectParticle} 출현하였다!");
 
             Log.Info($"BattleUI : {mMessageLabel.text}");
         }
 
-        // C키 또는 5초 경과 시 다음 메시지로 이동합니다.
+        // C키 입력 또는 5초 경과 시 다음 메시지로 이동
         private void UpdateBattleIntro(float realElapseSeconds)
         {
             if (mIsIntroPlaying != true)
@@ -566,7 +575,7 @@ namespace Monster
 
             bool isConfirmPressed = Input.GetKeyDown(KeyCode.C);
 
-            // C키 입력도 없고 5초도 지나지 않았으면 유지합니다.
+            // C키 입력이 없고 5초가 지나지 않았으면 현재 메시지 유지
             if (isConfirmPressed != true && mIntroElapsedSeconds < mMessageDuration)
             {
                 return;
@@ -588,7 +597,7 @@ namespace Monster
             CompleteBattleIntro();
         }
 
-        // 메시지를 닫고 기존 전투 메뉴로 전환합니다.
+        // 메시지를 닫고 기존 전투 메뉴로 전환
         private void CompleteBattleIntro()
         {
             mIsIntroPlaying         = false;
@@ -606,7 +615,7 @@ namespace Monster
         }
 
         // <summary>
-        // 명령 메뉴를 숨기고 기존 메시지 창에 대사를 표시합니다.
+        // 명령 메뉴를 숨기고 기존 메시지 창에 대사 표시
         // </summary>
         private void ShowBattleMessage(string message)
         {
@@ -617,7 +626,7 @@ namespace Monster
         }
 
         // <summary>
-        // 도망 명령을 확인하면 성공 메시지를 먼저 표시합니다.
+        // 도망 명령 확인 시 성공 메시지 우선 표시
         // </summary>
         private void BeginBattleEscape()
         {
@@ -628,7 +637,7 @@ namespace Monster
                 return;
             }
 
-            // 메시지 창이 없더라도 도망 명령은 처리합니다.
+            // 메시지 창이 없어도 도망 명령 처리
             if (mMessagePanel == null || mMessageLabel == null)
             {
                 Log.Warning("BattleUI : 도망 메시지 창을 찾을 수 없습니다.");
@@ -643,7 +652,7 @@ namespace Monster
         }
 
         // <summary>
-        // C키를 다시 누르거나 5초가 지나면 전투를 종료합니다.
+        // C키를 다시 누르거나 5초가 지나면 전투 종료
         // </summary>
         private void UpdateBattleEscape(float realElapseSeconds)
         {
@@ -654,14 +663,14 @@ namespace Monster
                 return;
             }
 
-            // 배틀 화면이 닫히기 전까지 메시지 창을 표시합니다.
+            // 배틀 화면이 닫힐 때까지 메시지 창 표시 유지
             mBattleProcedure.FinishBattle();
         }
 
-        // FightMenu의 입력을 처리합니다.
+        // FightMenu 입력 처리
         private void UpdateFightMenu()
         {
-            // X키를 누르면 기술 선택 메뉴를 딛고 기본 명령 메뉴로 돌아갑니다.
+            // X키 입력 시 기술 선택 메뉴를 닫고 기본 명령 메뉴로 복귀
             if (Input.GetKeyDown(KeyCode.X) == true)
             {
                 SetFightMenuVisible(false);
@@ -674,7 +683,7 @@ namespace Monster
                 return;
             }
 
-            // C키를 누리면 선택한 기술을 확정합니다.
+            // C키 입력 시 선택한 기술 확정
             if (Input.GetKeyDown(KeyCode.C) == true)
             {
                 PokemonSkillInfo selectedSkill = GetFightSkill(mSelectedSkillIndex);
@@ -694,7 +703,7 @@ namespace Monster
                 return;
             }
 
-            // 방향키로 이동할 때 같은 행 또는 같은 열의 기술만 선택합니다.
+            // 방향키 이동 시 같은 행 또는 같은 열의 기술만 선택
             int nextIndex = mSelectedSkillIndex;
 
             if (Input.GetKeyDown(KeyCode.LeftArrow) && nextIndex % 2 == 1)
@@ -721,17 +730,17 @@ namespace Monster
             }
         }
 
-        // 가방 UI를 열기 위한 함수
+        // 가방 UI 열기
         private void OpenBagUI()
         {
-            // 클릭과 C키 모두 전투 명령을 선택할 수 있을 때만 가방을 엽니다.
+            // 전투 명령을 선택할 수 있을 때만 클릭 또는 C키로 가방 열기
             if (mBattleProcedure == null || !mBattleProcedure.CanAcceptBattleInput ||
                 mIsIntroPlaying || mIsEscapePlaying || IsBattleMessagePlaying || mIsFightMenuOpen)
             {
                 return;
             }
 
-            // X키로 가방을 닫는 프레임의 클릭도 무시합니다.
+            // X키로 가방을 닫는 프레임의 클릭도 무시
             if (Input.GetKeyDown(KeyCode.X) || IsBagUIOpen())
             {
                 return;
@@ -754,7 +763,7 @@ namespace Monster
                 return;
             }
 
-            // 마우스로 열어도 가방 버튼에 선택 표시를 남깁니다.
+            // 마우스로 가방을 열어도 가방 버튼의 선택 표시 유지
             SelectCommand(mBagButtonIndex);
             mBagUISerialId = uiComponent.OpenUIForm(mBagUIAssetName, mBagUIGroupName, 0, false, null);
 
@@ -815,19 +824,102 @@ namespace Monster
             mBagUISerialId = 0;
         }
 
-        // 싸운다, 가방, 포켓몬, 도망의 입력을 처리합니다.
+        // 포켓몬 파티 UI 활성화 및 로딩 상태 확인
+        private bool IsPokemonPartyUIOpen()
+        {
+            if (mPokemonPartyUISerialId <= 0)
+            {
+                return false;
+            }
+
+            UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
+
+            if (uiComponent == null)
+            {
+                return false;
+            }
+
+            if (uiComponent.IsLoadingUIForm(mPokemonPartyUISerialId) == true)
+            {
+                return true;
+            }
+
+            if (uiComponent.HasUIForm(mPokemonPartyUISerialId) == true)
+            {
+                return true;
+            }
+
+            mPokemonPartyUISerialId = 0;
+
+            return false;
+        }
+
+        private void ClosePokemonPartyUI()
+        {
+            if (mPokemonPartyUISerialId <= 0)
+            {
+                return;
+            }
+
+            UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
+
+            if (uiComponent != null)
+            {
+                if (uiComponent.HasUIForm(mPokemonPartyUISerialId) == true || uiComponent.IsLoadingUIForm(mPokemonPartyUISerialId) == true)
+                {
+                    uiComponent.CloseUIForm(mPokemonPartyUISerialId);
+                }
+            }
+
+            mPokemonPartyUISerialId = 0;
+        }
+
+        // 포켓몬 파티 UI 열기
+        private void OpenPokemonPartyUI()
+        {
+            if (mBattleProcedure == null || mBattleProcedure.CanAcceptBattleInput != true || mIsIntroPlaying == true || mIsEscapePlaying == true || IsBattleMessagePlaying == true || mIsFightMenuOpen == true)
+            {
+                return;
+            }
+
+            if (IsBagUIOpen() == true || IsPokemonPartyUIOpen() == true)
+            {
+                return;
+            }
+
+            UIComponent uiComponent = GameEntry.GetComponent<UIComponent>();
+            
+            if (uiComponent == null)
+            {
+                return;
+            }
+
+            if (uiComponent.HasUIGroup(mPokemonPartyUIGroupName) != true)
+            {
+                Log.Error("Menu UI Group을 찾을 수 없습니다.");
+
+                return;
+            }
+
+            SelectCommand(mPokemonPartyButtonIndex);
+
+            // UGF를 통해 포켓몬 파티 UI 생성
+            mPokemonPartyUISerialId = uiComponent.OpenUIForm(mPokemonPartyUIAssetName, mPokemonPartyUIGroupName, 0, false, null);
+        }
+
+        // 싸운다, 가방, 포켓몬, 도망 명령 입력 처리
         private void UpdateCommandMenu()
         {
-            // 기본 메뉴에서는 X키를 눌러도 별도 동작을 하지 않습니다.
+            // 기본 메뉴에서 X키 입력 무시
             if (Input.GetKeyDown(KeyCode.X) == true)
             {
                 return;
             }
 
-            // C키로 현재 선택된 명령을 실행합니다.
+            // C키 입력 시 현재 선택한 명령 실행
             if (Input.GetKeyDown(KeyCode.C) == true)
             {
-                // 싸운다 버튼 선택 시 기술 메뉴를 표시합니다.
+                // 싸운다 버튼 선택 시 기술 메뉴 표시
                 if (mSelectedIndex == 0)
                 {
                     SetFightMenuVisible(true);
@@ -839,18 +931,19 @@ namespace Monster
                 }
                 else if (mSelectedIndex == 2)
                 {
-                    ;
+                    // 포켓몬 파티 UI 열기
+                    OpenPokemonPartyUI();
                 }
                 else if (mSelectedIndex == 3)
                 {
-                    // 도망 버튼을 선택하면 종료 전에 성공 메시지를 표시합니다.
+                    // 도망 버튼 선택 시 전투 종료 전에 성공 메시지 표시
                     BeginBattleEscape();
                 }
 
                 return;
             }
 
-            // 방향키 입련에 따라 다음 선택 인덱스를 계산합니다.
+            // 방향키 입력에 따라 다음 선택 인덱스 계산
             int nextIndex = mSelectedIndex;
 
             if (Input.GetKeyDown(KeyCode.LeftArrow) == true)
@@ -885,7 +978,7 @@ namespace Monster
             SelectCommand(nextIndex);
         }
 
-        // 이전 명령 버튼의 선택 표시를 지우고 새 버튼에 표시합니다.
+        // 이전 명령 버튼에서 새 버튼으로 선택 표시 이동
         private void SelectCommand(int index)
         {
             if (index == mSelectedIndex)
@@ -902,7 +995,7 @@ namespace Monster
 
         private void SetFightMenuVisible(bool isVisible)
         {
-            // FightMenu를 열려고 하지만 오브젝트가 없다면 중단합니다.
+            // FightMenu를 열 때 해당 오브젝트가 없으면 처리 중단
             if (isVisible == true && mFightMenu == null)
             {
                 Log.Warning("BattleUI : FightMenu를 찾을 수 없습니다.");
@@ -910,7 +1003,7 @@ namespace Monster
                 return;
             }
 
-            // 현재 FightMenu의 활성화 상태를 저장합니다.
+            // 현재 FightMenu 활성화 상태 저장
             mIsFightMenuOpen = isVisible;
 
             if (isVisible)
@@ -918,21 +1011,21 @@ namespace Monster
                 ResetFightSelection();
             }
 
-            // FightMenu의 활성화 상태를 변경합니다.
+            // FightMenu 활성화 상태 변경
             SetUIVisible(mFightMenu, isVisible);
 
-            // FightMenu가 표시되면 기존 BottomUI는 숨깁니다.
+            // FightMenu 표시 시 기존 BottomUI 숨기기
             SetUIVisible(mBottomRoot, isVisible == false);
         }
 
-        // BottomUI 자식 네 개를 버튼 순서대로 연결합니다.
+        // BottomUI의 자식 4개를 버튼 순서대로 연결
         private void InitializeButtons()
         {
             mButtonImages = null;
             mNormalSprites = null;
             mSelectedSprites = null;
 
-            // BottomUI가 연결되지 않았거나 자식 버튼이 4개 미만이면 초기화를 중단합니다.
+            // BottomUI가 연결되지 않았거나 자식 버튼이 4개 미만이면 초기화 중단
             if (mBottomRoot == null || mBottomRoot.childCount < 4)
             {
                 Log.Error("BattleUI : BottomUI 또는 버튼 4개를 찾을 수 없습니다.");
@@ -940,8 +1033,8 @@ namespace Monster
                 return;
             }
 
-            float buttonWidth = 340f;
-            float buttonHeight = 120f;
+            float buttonWidth   = 340f;
+            float buttonHeight  = 120f;
 
             Vector2[] positions =
             {
@@ -951,11 +1044,11 @@ namespace Monster
                 new Vector2(530f, -65f)
             };
 
-            // 각 버튼의 Image 컴포넌트를 저장할 배열입니다.
+            // 각 버튼의 Image 컴포넌트를 저장할 배열
             Image[] buttonImages = new Image[4];
 
-            // Hierarchy에 등록된 버튼 GameObject의 이름입니다.
-            // 버튼을 자식 인덱스가 아닌 이름으로 탐색할 때 사용합니다.
+            // Hierarchy에 등록된 버튼 GameObject 이름
+            // 자식 인덱스 대신 이름으로 버튼 검색
             string[] buttonNames =
             {
                 "FightButton",
@@ -964,8 +1057,8 @@ namespace Monster
                 "RunButton"
             };
 
-            // 선택되지 않은 버튼에 사용할 일반 Sprite입니다.
-            // Inspector에 연결한 Sprite를 배열에 저장합니다.
+            // 선택되지 않은 버튼에 사용할 일반 Sprite
+            // Inspector에 연결한 일반 Sprite를 배열에 저장
             Sprite[] normalSprites =
             {
                 mFightNormalSprite,
@@ -974,8 +1067,8 @@ namespace Monster
                 mRunNormalSprite
             };
 
-            // 현재 선택된 버튼에 사용할 Sprite입니다.
-            // Inspector에 연결한 선택 Sprite를 배열에 저장합니다.
+            // 현재 선택된 버튼에 사용할 Sprite
+            // Inspector에 연결한 선택 Sprite를 배열에 저장
             Sprite[] selectedSprites =
             {
                 mFightSelectedSprite,
@@ -984,16 +1077,16 @@ namespace Monster
                 mRunSelectedSprite
             };
 
-            // 4개의 버튼을 순서대로 탐색하고 초기화합니다.
+            // 버튼 4개를 순서대로 검색하고 초기화
             for (int Index = 0; Index < positions.Length; Index++)
             {
-                // BottomUI의 자식 중 이름이 일치하는 버튼을 탐색합니다.
+                // BottomUI의 자식 중 이름이 일치하는 버튼 검색
                 Transform buttonTransform = mBottomRoot.Find(buttonNames[Index]);
 
-                // 버튼의 UI 위치와 크기를 제어하기 위해 RectTransform으로 변환합니다.
+                // 버튼의 위치와 크기를 조정하기 위해 RectTransform으로 변환
                 RectTransform buttonRect = buttonTransform as RectTransform;
 
-                // 버튼이 없거나 RectTransform을 가지고 있지 않으면 종료합니다.
+                // 버튼이나 RectTransform이 없으면 초기화 중단
                 if (buttonRect == null)
                 {
                     Log.Error($"BattleUI : {buttonNames[Index]}을 찾을 수 없습니다.");
@@ -1001,19 +1094,19 @@ namespace Monster
                     return;
                 }
 
-                // 버튼의 Anchor를 부모 BottomUI의 중앙으로 고정합니다.
+                // 버튼의 Anchor를 부모 BottomUI 중앙에 고정
                 buttonRect.anchorMin = new Vector2(0.5f, 0.5f);
                 buttonRect.anchorMax = new Vector2(0.5f, 0.5f);
 
-                // 버튼 자체의 기준점을 중앙으로 설정합니다.
+                // 버튼 자체의 기준점을 중앙으로 설정
                 buttonRect.pivot = new Vector2(0.5f, 0.5f);
 
                 buttonRect.anchoredPosition = positions[Index];
-                buttonRect.sizeDelta = new Vector2(buttonWidth, buttonHeight);
+                buttonRect.sizeDelta        = new Vector2(buttonWidth, buttonHeight);
 
-                buttonRect.localScale = Vector3.one;
+                buttonRect.localScale       = Vector3.one;
 
-                Image buttonImage = buttonRect.GetComponent<Image>();
+                Image buttonImage           = buttonRect.GetComponent<Image>();
 
                 if (buttonImage == null)
                 {
@@ -1022,81 +1115,81 @@ namespace Monster
                     return;
                 }
 
-                // 버튼에 Unity UI Button 컴포턴트가 있는지 확인합니다.
+                // 버튼의 Unity UI Button 컴포넌트 유무 확인
                 Button button = buttonRect.GetComponent<Button>();
 
                 if (Index == mBagButtonIndex)
                 {
-                    // 가방 이미지의 클릭을 기본 명령 메뉴와 같은 함수로 연결합니다.
+                    // 가방 이미지 클릭을 기본 명령 메뉴와 같은 함수에 연결
                     if (button == null)
                     {
                         button = buttonRect.gameObject.AddComponent<Button>();
                     }
 
                     button.navigation = new Navigation { mode = Navigation.Mode.None };
-                    // 전투 UI를 다시 열어도 클릭이 한 번만 처리되도록 합니다.
+                    // 전투 UI를 다시 열 때 클릭 중복 처리 방지
                     button.onClick.RemoveListener(OpenBagUI);
                     button.onClick.AddListener(OpenBagUI);
                 }
 
                 if (button != null)
                 {
-                    // Unity Button의 기본 색상 및 Sprite 전환을 비활성화합니다.
-                    // Sprite 변경은 BattleUI의 SetButtonSprite()에서 직접 처리합니다.
+                    // Unity Button의 기본 색상 및 Sprite 전환 비활성화
+                    // BattleUI의 SetButtonSprite()에서 Sprite 변경 직접 처리
                     button.transition = Selectable.Transition.None;
                 }
 
-                // Image의 색상을 흰색으로 설정하여 Sprite 원본 색상을 유지합니다.
+                // Image 색상을 흰색으로 설정해 Sprite 원본 색상 유지
                 buttonImage.color = Color.white;
 
-                // 현재 버튼의 Image 컴포넌틀르 배열에 저장합니다.
+                // 현재 버튼의 Image 컴포넌트를 배열에 저장
                 buttonImages[Index] = buttonImage;
 
-                // Inpector에 일반 Sprite가 연결되지 않은 경우입니다.
+                // Inspector에 일반 Sprite가 연결되지 않은 경우
                 if (normalSprites[Index] == null)
                 {
-                    // 현재 Image 컴포넌트에 설정된 Source Image를 일반 Sprite로 사용합니다.
+                    // 현재 Image 컴포넌트의 Source Image를 일반 Sprite로 사용
                     normalSprites[Index] = buttonImage.sprite;
 
-                    // 일반 Sprite가 연결되지 않았음을 경고합니다.
+                    // 일반 Sprite 미연결 경고
                     Log.Warning($"BattleUI:{buttonNames[Index]} 일반 Sprite 미연결." +
                         $"현재 Source Image를 사용합니다.");
                 }
 
-                // 복원할 기본 이미지조차 없다면 오류를 출력합니다.
+                // 일반 Sprite로 사용할 기본 이미지 유무 확인
                 if (normalSprites[Index] == null)
                 {
-                    // 선택 Sprite가 없더라도 일반 Sprite를 사용할 수 있으므로 경고만 출력합니다.
+                    // 복원할 기본 이미지도 없으면 오류 출력
                     Log.Error($"BattleUI : {buttonNames[Index]}에 Sprite가 없습니다.");
                 }
 
-                // 선택 상태에 사용할 Sprite가 연결되어 있는지 확인합니다.
+                // 선택 Sprite가 없으면 일반 Sprite로 대체할 수 있으므로 경고만 출력
                 if (selectedSprites[Index] == null)
                 {
                     Log.Warning($"BattleUI : {buttonNames[Index]} 선택 Sprite 미연결.");
                 }
             }
 
-            // 초기화한 Image와 Sprite 배열을 멤버 변수에 저장합니다.
-            // 이후 OnUpdate()와 SetButtonSprite()에서 사용합니다.
-            mButtonImages = buttonImages;
-            mNormalSprites = normalSprites;
-            mSelectedSprites = selectedSprites;
-            mSelectedIndex = 0;
+            // 초기화한 Image와 Sprite 배열을 멤버 변수에 저장
+            // 이후 OnUpdate()와 SetButtonSprite()에서 사용
+            mButtonImages       = buttonImages;
+            mNormalSprites      = normalSprites;
+            mSelectedSprites    = selectedSprites;
+            mSelectedIndex      = 0;
 
-            // 모든 버튼에 현재 선택 상태에 맞는 Sprite를 적용합니다.
+            // 모든 버튼에 현재 선택 상태에 맞는 Sprite 적용
             for (int index = 0; index < mButtonImages.Length; index++)
             {
-                // 선택된 버튼은 선택 Sprite를 사용하고,
-                // 선택되지 않은 버튼은 일반 Sprite를 사용합니다.
+                // 선택된 버튼에 선택 Sprite 적용
+                // 선택되지 않은 버튼에 일반 Sprite 적용
                 SetButtonSprite(index, index == mSelectedIndex);
             }
 
-            // 버튼 4개의 초기화가 정상적으로 완료되었음을 출력합니다.
+            // 버튼 4개 초기화 완료 로그 출력
             Log.Info("BattleUI : 버튼 초기화 완료");
         }
 
-        // 지정한 버튼 하나의 Sprite만 변경합니다.
+        // 지정한 버튼 하나의 Sprite만 변경
         private void SetButtonSprite(int index, bool isSelected)
         {
             if (mButtonImages == null || mNormalSprites == null || mSelectedSprites == null)
@@ -1123,13 +1216,13 @@ namespace Monster
                 targetSprite = mSelectedSprites[index];
             }
 
-            // Sprite가 실제로 다를 때만 교체합니다.
+            // 현재 Sprite와 대상 Sprite가 다를 때만 교체
             if (buttonImage.sprite != targetSprite)
             {
                 buttonImage.sprite = targetSprite;
             }
 
-            // Sprite를 교체할 때 항상 원래 색상을 유지합니다.
+            // Sprite 교체 시 항상 원래 색상 유지
             buttonImage.color = Color.white;
         }
 
@@ -1161,15 +1254,15 @@ namespace Monster
             }
             else
             {
-                // 일반 Transform에도 위치를 실제 적용합니다.
+                // 일반 Transform에도 위치 적용
                 target.localPosition = new Vector3(localPosition.x, localPosition.y, 0f);
             }
 
-            // RectTransform과 Transform 모두 Scale을 초기화합니다.
+            // RectTransform과 Transform 모두 Scale 초기화
             target.localScale = Vector3.one;
         }
 
-        // UI를 활성화/비활성화합니다.
+        // UI 활성화 및 비활성화
         private void SetUIVisible(Transform status, bool isVisible)
         {
             if (status == null)
@@ -1189,10 +1282,16 @@ namespace Monster
             if (isShutdown != true)
             {
                 CloseBagUI();
+
+                // 포켓몬 파티 UI 종료
+                ClosePokemonPartyUI();
             }
 
             // 가방 UI SerialId 초기화
             mBagUISerialId = 0;
+
+            // 포켓몬 파티 UI SerialId 초기화
+            mPokemonPartyUISerialId = 0;
 
             mBattleMessages.Clear();
 
@@ -1208,15 +1307,16 @@ namespace Monster
             mIntroPlayerName        = null;
             mIsEscapePlaying        = false;
             mEscapeElapsedSeconds   = 0f;
+
             SetUIVisible(mMessagePanel, false);
 
-            // 다음 전투에 이전 포켓몬의 이름과 능력치가 남지 않도록 합니다.
+            // 다음 전투에 남지 않도록 이전 포켓몬의 이름과 능력치 표시 초기화
             SetPokemonStatus(null, null);
 
-            // 다음 배틀에서 기본 메뉴부터 열리도록 상태를 초기화합니다.
+            // 다음 배틀에서 기본 메뉴가 먼저 열리도록 상태 초기화
             SetFightMenuVisible(false);
 
-            // BattleUI가 닫힐 때 버튼 Sprite를 기본 상태로 되돌립니다.
+            // BattleUI 종료 시 버튼 Sprite를 기본 상태로 복원
             if (mButtonImages != null && mNormalSprites != null)
             {
                 for (int index = 0; index < mButtonImages.Length; index++)
@@ -1243,7 +1343,7 @@ namespace Monster
         }
 
         // <summary>
-        // 전투에 참가한 포켓몬의 실제 데이터를 각 상태창에 표시합니다.
+        // 전투에 참가한 포켓몬의 실제 데이터를 각 상태창에 표시
         // </summary>
         internal void SetPokemonStatus(PokemonData enemyPokemon, PokemonData playerPokemon)
         {
@@ -1263,7 +1363,7 @@ namespace Monster
             }
         }
 
-        // 대기열에 저장된 다음 메시지를 출력합니다.
+        // 대기열의 다음 메시지 출력
         private void ShowNextBattleMessage()
         {
             if (mBattleMessages.Count == 0)
@@ -1284,7 +1384,7 @@ namespace Monster
             ShowBattleMessage(message);
         }
 
-        // 전투 메시지 출력 시간을 관리합니다.
+        // 전투 메시지 출력 시간 관리
         private void UpdateBattleMessage(float realElapsedSeconds)
         {
             if (IsBattleMessagePlaying != true)
@@ -1292,7 +1392,7 @@ namespace Monster
                 return;
             }
 
-            // 기술을 선택한 C키 입력으로 메시지가 넘어가는 것을 방지합니다.
+            // 기술 선택에 사용한 C키 입력으로 인한 메시지 건너뛰기 방지
             if (mBattleMessageFrame == Time.frameCount)
             {
                 return;
@@ -1309,7 +1409,7 @@ namespace Monster
         }
 
 
-        // 전투 메시지를 대기열에 추가합니다.
+        // 전투 메시지를 대기열에 추가
         public void AddBattleMessage(string message)
         {
             if (string.IsNullOrEmpty(message) == true)
@@ -1362,7 +1462,7 @@ namespace Monster
                     return;
                 }
 
-                // 값이 같은 동안에는 텍스트와 게이지를 다시 그리지 않습니다.
+                // 값이 같으면 텍스트와 게이지 갱신 생략
                 if (mDisplayedPokemon == pokemon && mDisplayedHP == pokemon.CurrentHP && mDisplayedMaxHP == pokemon.MaxHP && mDisplayedLevel == pokemon.Level)
                 {
                     return;
@@ -1377,7 +1477,7 @@ namespace Monster
                 SetLabel(mHPLabel,      $"{pokemon.CurrentHP}/{pokemon.MaxHP}");
                 SetLabel(mLevelLabel,   $"Lv. {pokemon.Level}");
 
-                // 최대 체력이 0이면 게이지를 비워 둡니다.
+                // 최대 체력이 0이면 빈 게이지 표시
                 float hpRatio = 0f;
 
                 if (pokemon.MaxHP > 0)
@@ -1396,7 +1496,7 @@ namespace Monster
                 }
             }
 
-            // 게이지의 왼쪽을 고정한 상태에서 남은 체력만큼 너비를 채웁니다.
+            // 게이지 왼쪽을 고정하고 남은 체력 비율에 맞춰 너비 조절
             private void SetHPFill(float ratio)
             {
                 if (mHPFill != null)

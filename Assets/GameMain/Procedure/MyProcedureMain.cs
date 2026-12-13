@@ -41,8 +41,8 @@ namespace Monster
         }
 
         // <summary>
-        // MyProcedureMain에 진입할 때 한 번 호출됩니다.
-        // 필요한 컴포넌트를 가져오고 Main 씬을 로드합니다.
+        // MyProcedureMain 진입 시 한 번 호출
+        // 필요한 컴포넌트를 가져오고 Main 씬 로드
         // </summary>
         protected override void OnEnter(ProcedureOwner procedureOwner)
         {
@@ -50,16 +50,16 @@ namespace Monster
 
             Log.Info("ProcedureMain: Enter");
 
-            // 프로시저에 다시 진입할 수도 있으므로 상태를 초기화합니다.
+            // 프로시저 재진입에 대비해 상태 초기화
             mSceneLoaded        = false;
             mGameInitialized    = false;
             mGame               = null;
 
-            // 현재 GameFramework 오브젝트에서 필요한 컴포넌트를 가져옵니다.
+            // 현재 GameFramework 오브젝트에서 필요한 컴포넌트 조회
             mEventComponent = GameEntry.GetComponent<EventComponent>();
             mSceneComponent = GameEntry.GetComponent<SceneComponent>();
 
-            // EventComponent가 없으면 씬 로드 완료 이벤트를 받을 수 없습니다.
+            // EventComponent가 없으면 씬 로드 완료 이벤트 수신 불가
             if (mEventComponent == null)
             {
                 Log.Error("EventComponent가 GameFramework 오브젝트에 없습니다.");
@@ -67,7 +67,7 @@ namespace Monster
                 return;
             }
 
-            // SceneComponent가 없으면 UGF 방식으로 씬을 로드할 수 없습니다.
+            // SceneComponent가 없으면 UGF 방식으로 씬 로드 불가
             if (mSceneComponent == null)
             {
                 Log.Error("SceneComponent가 GameFramework 오브젝트에 없습니다.");
@@ -75,13 +75,13 @@ namespace Monster
                 return;
             }
 
-            // Main 씬 로드 성공 이벤트를 등록합니다.
+            // Main 씬 로드 성공 이벤트 등록
             mEventComponent.Subscribe(LoadSceneSuccessEventArgs.EventId, OnLoadSceneSuccess);
 
-            // Main 씬 로드 실패 이벤트를 등록합니다.
+            // Main 씬 로드 실패 이벤트 등록
             mEventComponent.Subscribe(LoadSceneFailureEventArgs.EventId, OnLoadSceneFailure);
 
-            // Main 씬이 이미 로드되어 있다면 다시 로드하지 않습니다.
+            // Main 씬이 이미 로드되어 있다면 재로드 생략
             if (mSceneComponent.SceneIsLoaded(mMainSceneAssetName))
             {
                 Log.Info("Main Scene은 이미 로드되어 있습니다.");
@@ -92,25 +92,25 @@ namespace Monster
                 return;
             }
 
-            // Main 씬을 로드합니다.
+            // Main 씬 로드
             mSceneComponent.LoadScene(mMainSceneAssetName);
         }
 
         // <summary>
-        // MyProcedureMain이 활성화된 동안 매 프레임 호출됩니다.
-        // 실제 플레이어 입력이나 게임 상태 갱신이 필요할 때 사용합니다.
+        // MyProcedureMain이 활성화된 동안 매 프레임 호출
+        // 플레이어 입력 처리나 게임 상태 갱신에 사용
         // </summary>
         protected override void OnUpdate(ProcedureOwner procedureOwner, float elapseSeconds, float realElapseSeconds)
         {
             base.OnUpdate(procedureOwner, elapseSeconds, realElapseSeconds);
 
-            // Main 씬이 로드되지 않았다면 게임 로직을 처리하지 않습니다.
+            // Main 씬 로드가 끝날 때까지 게임 로직 처리 보류
             if (mSceneLoaded != true)
             {
                 return;
             }
 
-            // 테스트용 C키를 누르면 Battle 전환을 한다.
+            // 테스트용 C키를 누르면 Battle로 전환
             //if (Input.GetKeyDown(KeyCode.C) == true)
             //{
             //    if (mGame != null)
@@ -125,7 +125,7 @@ namespace Monster
 
                 Log.Info("MyProcedureMain -> MyProcedureBattle");
 
-                // Main Procedure에서 Battle Procedure로 넘어갑니다.
+                // Main Procedure에서 Battle Procedure로 전환
                 ChangeState<MyProcedureBattle>(procedureOwner);
 
                 return;
@@ -133,32 +133,32 @@ namespace Monster
         }
 
         // <summary>
-        // MyProcedureMain에서 빠져나갈 떄 호출됩니다.
-        // 이벤트 구독을 해제하고 Main 씬을 언로드합니다.
+        // MyProcedureMain에서 빠져나갈 때 호출
+        // 이벤트 구독 해제 후 Main 씬 언로드
         // </summary>
         protected override void OnLeave(ProcedureOwner procedureOwner, bool isShutdown)
         {
             Log.Info("MyProcedureMain : Leave");
 
-            // Main Scene 관련 이벤트 구독을 해제합니다.
+            // Main Scene 관련 이벤트 구독 해제
             if (mEventComponent != null)
             {
-                // Main Scene Load 성공 이벤트를 해제합니다.
+                // Main Scene Load 성공 이벤트 구독 해제
                 mEventComponent.Unsubscribe(LoadSceneSuccessEventArgs.EventId, OnLoadSceneSuccess);
 
-                // Main Scene Load 실패 이벤트를 해제합니다.
+                // Main Scene Load 실패 이벤트 구독 해제
                 mEventComponent.Unsubscribe(LoadSceneFailureEventArgs.EventId, OnLoadSceneFailure);
             }
 
             // RPGGame에서 생생한 Player / Map Entity와
-            // 등록했던 이벤트 및 Manager를 먼저 정리합니다.
+            // 등록했던 이벤트 및 Manager 먼저 정리
             if (mGame != null)
             {
                 mGame.ShutdownField();
             }
 
             // 게임 자체가 종료되는 상황이 아니라면
-            // 현재 Main Scene을 언로드합니다.
+            // 현재 Main Scene 언로드
             if (isShutdown != true && 
                 mSceneComponent != null && 
                 mSceneComponent.SceneIsLoaded(mMainSceneAssetName) == true)
@@ -168,15 +168,15 @@ namespace Monster
                 mSceneComponent.UnloadScene(mMainSceneAssetName);
             }
 
-            // 사용하던 객체와 상태를 초기화합니다.
+            // 사용하던 객체와 상태 초기화
             mSceneLoaded        = false;
             mGameInitialized    = false;
 
-            // Component 참조를 초기화합니다.
+            // Component 참조 초기화
             mEventComponent     = null;
             mSceneComponent     = null;
 
-            // 부모 Procedure의 OnLeave를 호출합니다.
+            // 부모 Procedure의 OnLeave 호출
             base.OnLeave(procedureOwner, isShutdown);
         }
 
@@ -191,22 +191,22 @@ namespace Monster
 
 
         // <summary>
-        // UGF에서 씬 로드가 성공했을 때 호출됩니다.
-        // Main 씬의 로드 이벤트인지 확인한 뒤 게임을 초기화합니다.
+        // UGF에서 씬 로드 성공 시 호출
+        // Main 씬의 로드 이벤트인지 확인한 뒤 게임 초기화
         // </summary>
         private void OnLoadSceneSuccess(object sender, GameEventArgs eventArgs)
         {
-            // 씬 로드 성공 이벤트 데이터로 형변환합니다.
+            // 씬 로드 성공 이벤트 데이터로 형변환
             LoadSceneSuccessEventArgs ne =
                 eventArgs as LoadSceneSuccessEventArgs;
 
-            // 이벤트 형변환에 실패하면 처리하지 않습니다.
+            // 이벤트 형변환 실패 시 처리 생략
             if (ne == null)
             {
                 return;
             }
 
-            // Main 씬이 아닌 다른 씬의 실패 이벤트는 무시합니다.
+            // Main 씬 이외의 씬에서 발생한 실패 이벤트 무시
             if (ne.SceneAssetName != mMainSceneAssetName)
             {
                 return;
@@ -214,23 +214,23 @@ namespace Monster
 
             Log.Info("Main Scene Load Success");
 
-            // Main 씬이 정상적으로 로드되었음을 기록합니다.
+            // Main 씬 로드 성공 기록
             mSceneLoaded = true;
 
-            // Main 씬 로드가 끝난 뒤 RPGGame을 초기화합니다.
+            // Main 씬 로드 완료 후 RPGGame 초기화
             InitializeGame();
         }
 
 
         // <summary>
-        // UGF에서 씬 로드가 실패했을 때 호출됩니다.
-        // Main 씬 로드 실패인 경우 오류 내용을 출력합니다.
+        // UGF에서 씬 로드 실패 시 호출
+        // Main 씬 로드 실패 시 오류 내용 출력
         // </summary>
         private void OnLoadSceneFailure(object sender, GameEventArgs eventArgs)
         {
             LoadSceneFailureEventArgs ne = eventArgs as LoadSceneFailureEventArgs;
 
-            // 이벤트 형변환에 실패하면 처리하지 않습니다.
+            // 이벤트 형변환 실패 시 처리 생략
             if (ne == null)
             {
                 return;
@@ -245,27 +245,27 @@ namespace Monster
         }
 
         // <summary>
-        // RPGGame 객체를 생성하고 게임을 초기화합니다
-        // 중복 실행을 막기 위해 한 번만 호출됩니다.
+        // RPGGame 객체 생성 후 게임 초기화
+        // 중복 실행을 막기 위해 한 번만 호출
         // </summary>
         private void InitializeGame()
         {
-            // 이미 초기화했다면 다시 실행하지 않습니다.
+            // 이미 초기화했다면 재실행 생략
             if (mGameInitialized)
             {
                 return;
             }
 
-            // Main 씬이 준비되지 않았다면 초기화하지 않습니다.
+            // Main 씬이 준비되지 않았다면 초기화 보류
             if (mSceneLoaded != true)
             {
                 return;
             }
 
-            // Initialize 중복 실행을 방지합니다.
+            // Initialize 중복 실행 방지
             mGameInitialized = true;
 
-            // 실제 RPG 게임 객체를 생성합니다.
+            // 실제 RPG 게임 객체 생성
             mGame = new RPGGame();
 
             if (mGame == null)
@@ -275,7 +275,7 @@ namespace Monster
                 return;
             }
 
-            // 이벤트 등록과 플레이어 생성을 포함한 게임 초기화를 실행합니다.
+            // 이벤트 등록과 플레이어 생성을 포함한 게임 초기화
             mGame.Initialize();
          }
     }

@@ -472,7 +472,7 @@ namespace UnityGameFramework.Runtime
 
         private void RefreshAudioListener()
         {
-            // Unity 6에서 사용 중단된 FindObjectsSortMode.None 매개변수를 제거합니다.
+            // Unity 6에서 사용 중단된 FindObjectsSortMode.None 매개변수 제거
             mAudioListener.enabled = Object.FindObjectsByType<AudioSource>().Length <= 1;
         }
     }

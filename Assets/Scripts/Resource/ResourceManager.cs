@@ -14,8 +14,8 @@ using UnityEngine.SceneManagement;
 namespace UnityGameFramework.Runtime
 {
     /// <summary>
-    /// Addressables 기반 IResourceManager 구현체.
-    /// GF의 에셋번들 기반 ResourceManager를 대체합니다.
+    /// Addressables 기반 IResourceManager 구현체
+    /// GF의 에셋번들 기반 ResourceManager 대체
     /// </summary>
     public sealed class ResourceManager : IResourceManager
     {
@@ -92,7 +92,7 @@ namespace UnityGameFramework.Runtime
         // ─── 초기화 ───
 
         /// <summary>
-        /// Addressables는 자동으로 초기화되므로 콜백을 즉시 호출합니다.
+        /// Addressables가 자동으로 초기화되므로 콜백 즉시 호출
         /// </summary>
         public void InitResources(InitResourcesCompleteCallback initResourcesCompleteCallback)
         {

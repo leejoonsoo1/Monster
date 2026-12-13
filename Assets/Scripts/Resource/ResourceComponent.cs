@@ -23,7 +23,7 @@ namespace UnityGameFramework.Runtime
         private AsyncOperation mAsyncOperation = null;
 
         /// <summary>
-        /// 다른 컴포넌트들이 IResourceManager를 주입받을 때 사용합니다.
+        /// 다른 컴포넌트에서 IResourceManager를 주입받을 때 사용
         /// </summary>
         public IResourceManager ResourceManager => mResourceManager;
 
