@@ -734,14 +734,14 @@ namespace Monster
         private void OpenBagUI()
         {
             // 전투 명령을 선택할 수 있을 때만 클릭 또는 C키로 가방 열기
-            if (mBattleProcedure == null || !mBattleProcedure.CanAcceptBattleInput ||
-                mIsIntroPlaying || mIsEscapePlaying || IsBattleMessagePlaying || mIsFightMenuOpen)
+            if (mBattleProcedure == null || mBattleProcedure.CanAcceptBattleInput != true ||
+                mIsIntroPlaying == true || mIsEscapePlaying == true || IsBattleMessagePlaying == true || mIsFightMenuOpen == true)
             {
                 return;
             }
 
             // X키로 가방을 닫는 프레임의 클릭도 무시
-            if (Input.GetKeyDown(KeyCode.X) || IsBagUIOpen())
+            if (Input.GetKeyDown(KeyCode.X) == true || IsBagUIOpen() == true || IsPokemonPartyUIOpen() == true)
             {
                 return;
             }
@@ -877,12 +877,16 @@ namespace Monster
         // 포켓몬 파티 UI 열기
         private void OpenPokemonPartyUI()
         {
+            // 입력 이벤트 수신 확인
+            Log.Info("[Party Debug] 1. 포켓몬 버튼 입력 감지)
+
             if (mBattleProcedure == null || mBattleProcedure.CanAcceptBattleInput != true || mIsIntroPlaying == true || mIsEscapePlaying == true || IsBattleMessagePlaying == true || mIsFightMenuOpen == true)
             {
                 return;
             }
 
-            if (IsBagUIOpen() == true || IsPokemonPartyUIOpen() == true)
+            // 하위 메뉴 중복 실행 및 취소 프레임 입력 방지
+            if (Input.GetKeyDown(KeyCode.X) || IsBagUIOpen() == true || IsPokemonPartyUIOpen() == true)
             {
                 return;
             }
@@ -905,6 +909,53 @@ namespace Monster
 
             // UGF를 통해 포켓몬 파티 UI 생성
             mPokemonPartyUISerialId = uiComponent.OpenUIForm(mPokemonPartyUIAssetName, mPokemonPartyUIGroupName, 0, false, null);
+
+            // 포켓몬 파티 UI 생성 요청 확인
+            Log.Info($"PokemonPartyUI Open : SerialId = {mPokemonPartyUISerialId}");
+        }
+
+        // 포켓몬 버튼 터치 입력 처리
+        private bool TryOpenPokemonPartyByTouch()
+        {
+            if (Input.touchCount <= 0)
+            {
+                return false;
+            }
+
+            if (mButtonImages == null || mButtonImages.Length <= mPokemonPartyButtonIndex)
+            {
+                return false;
+            }
+
+            Image pokemonButton = mButtonImages[mPokemonPartyButtonIndex];
+
+            if (pokemonButton == null)
+            {
+                return false;
+            }
+
+            UnityEngine.Touch touch = Input.GetTouch(0);
+            
+            if (touch.phase != UnityEngine.TouchPhase.Began)
+            {
+                return false;
+            }
+
+            // 터치 위치가 포켓몬 버튼 영역에 포함되는지 확인
+            bool isTouched = RectTransformUtility.RectangleContainsScreenPoint(pokemonButton.rectTransform, touch.position, null);
+
+            if (isTouched != true)
+            {
+                return false;
+            }
+
+            Log.Info("BattleUI : 포켓몬 버튼 터치 감지");
+
+            SelectCommand(mPokemonPartyButtonIndex);
+
+            OpenPokemonPartyUI();
+
+            return true;
         }
 
         // 싸운다, 가방, 포켓몬, 도망 명령 입력 처리
@@ -912,6 +963,12 @@ namespace Monster
         {
             // 기본 메뉴에서 X키 입력 무시
             if (Input.GetKeyDown(KeyCode.X) == true)
+            {
+                return;
+            }
+
+            // 포켓몬 버튼 터치 입력 처리
+            if (TryOpenPokemonPartyByTouch() == true)
             {
                 return;
             }
@@ -1078,10 +1135,10 @@ namespace Monster
             };
 
             // 버튼 4개를 순서대로 검색하고 초기화
-            for (int Index = 0; Index < positions.Length; Index++)
+            for (int index = 0; index < positions.Length; index++)
             {
                 // BottomUI의 자식 중 이름이 일치하는 버튼 검색
-                Transform buttonTransform = mBottomRoot.Find(buttonNames[Index]);
+                Transform buttonTransform = mBottomRoot.Find(buttonNames[index]);
 
                 // 버튼의 위치와 크기를 조정하기 위해 RectTransform으로 변환
                 RectTransform buttonRect = buttonTransform as RectTransform;
@@ -1089,7 +1146,7 @@ namespace Monster
                 // 버튼이나 RectTransform이 없으면 초기화 중단
                 if (buttonRect == null)
                 {
-                    Log.Error($"BattleUI : {buttonNames[Index]}을 찾을 수 없습니다.");
+                    Log.Error($"BattleUI : {buttonNames[index]}을 찾을 수 없습니다.");
 
                     return;
                 }
@@ -1101,7 +1158,7 @@ namespace Monster
                 // 버튼 자체의 기준점을 중앙으로 설정
                 buttonRect.pivot = new Vector2(0.5f, 0.5f);
 
-                buttonRect.anchoredPosition = positions[Index];
+                buttonRect.anchoredPosition = positions[index];
                 buttonRect.sizeDelta        = new Vector2(buttonWidth, buttonHeight);
 
                 buttonRect.localScale       = Vector3.one;
@@ -1110,7 +1167,7 @@ namespace Monster
 
                 if (buttonImage == null)
                 {
-                    Log.Error($"BattleUI : {buttonNames[Index]}에 Image가 없습니다.");
+                    Log.Error($"BattleUI : {buttonNames[index]}에 Image가 없습니다.");
 
                     return;
                 }
@@ -1118,7 +1175,7 @@ namespace Monster
                 // 버튼의 Unity UI Button 컴포넌트 유무 확인
                 Button button = buttonRect.GetComponent<Button>();
 
-                if (Index == mBagButtonIndex)
+                if (index == mBagButtonIndex)
                 {
                     // 가방 이미지 클릭을 기본 명령 메뉴와 같은 함수에 연결
                     if (button == null)
@@ -1132,6 +1189,30 @@ namespace Monster
                     button.onClick.AddListener(OpenBagUI);
                 }
 
+                // 포켓몬 버튼 클릭 이벤트 연결
+                else if (index == mPokemonPartyButtonIndex)
+                {
+                    if (button == null)
+                    {
+                        button = buttonRect.gameObject.AddComponent<Button>();
+                    }
+
+                    // Unity 기본 방향키 Navigation 비활성화
+                    button.navigation = new Navigation
+                    {
+                        mode = Navigation.Mode.None
+                    };
+
+                    // 포켓몬 버튼 클릭 감지 활성화
+                    buttonImage.raycastTarget = true;
+
+                    // 포켓몬 파티 UI 중복 이벤트 등록 방지
+                    button.onClick.RemoveListener(OpenPokemonPartyUI);
+                    button.onClick.AddListener(OpenPokemonPartyUI);
+
+                    Log.Info("BattleUI : 포켓몬 버튼 이벤트 연결 완료");
+                }
+
                 if (button != null)
                 {
                     // Unity Button의 기본 색상 및 Sprite 전환 비활성화
@@ -1143,30 +1224,30 @@ namespace Monster
                 buttonImage.color = Color.white;
 
                 // 현재 버튼의 Image 컴포넌트를 배열에 저장
-                buttonImages[Index] = buttonImage;
+                buttonImages[index] = buttonImage;
 
                 // Inspector에 일반 Sprite가 연결되지 않은 경우
-                if (normalSprites[Index] == null)
+                if (normalSprites[index] == null)
                 {
                     // 현재 Image 컴포넌트의 Source Image를 일반 Sprite로 사용
-                    normalSprites[Index] = buttonImage.sprite;
+                    normalSprites[index] = buttonImage.sprite;
 
                     // 일반 Sprite 미연결 경고
-                    Log.Warning($"BattleUI:{buttonNames[Index]} 일반 Sprite 미연결." +
+                    Log.Warning($"BattleUI:{buttonNames[index]} 일반 Sprite 미연결." +
                         $"현재 Source Image를 사용합니다.");
                 }
 
                 // 일반 Sprite로 사용할 기본 이미지 유무 확인
-                if (normalSprites[Index] == null)
+                if (normalSprites[index] == null)
                 {
                     // 복원할 기본 이미지도 없으면 오류 출력
-                    Log.Error($"BattleUI : {buttonNames[Index]}에 Sprite가 없습니다.");
+                    Log.Error($"BattleUI : {buttonNames[index]}에 Sprite가 없습니다.");
                 }
 
                 // 선택 Sprite가 없으면 일반 Sprite로 대체할 수 있으므로 경고만 출력
-                if (selectedSprites[Index] == null)
+                if (selectedSprites[index] == null)
                 {
-                    Log.Warning($"BattleUI : {buttonNames[Index]} 선택 Sprite 미연결.");
+                    Log.Warning($"BattleUI : {buttonNames[index]} 선택 Sprite 미연결.");
                 }
             }
 

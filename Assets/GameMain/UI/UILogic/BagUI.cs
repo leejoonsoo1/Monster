@@ -39,6 +39,10 @@ namespace Monster
         // 현재 선택된 아이템 인덱스
         private int mSelectedItemIndex = -1;
 
+        // 가방 목록에 한 번에 표시할 행 수와 첫 번째 아이템 인덱스
+        private const int mVisibleRowCount = 6;
+        private int mFirstVisibleItemIndex = 0;
+
         // UGF에서 생성한 아이템 슬롯 관리
         private readonly List<int> mItemSlotSerialIds = new List<int>();
 
@@ -167,12 +171,22 @@ namespace Monster
             RefreshItemSelection();
         }
 
-        // 선택된 아이템의 커서 갱신
+        // 선택된 아이템이 보이도록 목록과 커서 갱신
         private void RefreshItemSelection()
         {
             if (mUIComponent == null)
             {
                 return;
+            }
+
+            // 선택 위치가 목록 위나 아래를 벗어나면 표시 범위 이동
+            if (mSelectedItemIndex < mFirstVisibleItemIndex)
+            {
+                mFirstVisibleItemIndex = Mathf.Max(0, mSelectedItemIndex);
+            }
+            else if (mSelectedItemIndex >= mFirstVisibleItemIndex + mVisibleRowCount)
+            {
+                mFirstVisibleItemIndex = mSelectedItemIndex - mVisibleRowCount + 1;
             }
 
             for (int index = 0; index < mItemSlotSerialIds.Count; index++)
@@ -196,10 +210,10 @@ namespace Monster
                     continue;
                 }
 
-                bool isSelected = index == mSelectedItemIndex;
+                itemSlot.SetRow(index - mFirstVisibleItemIndex, mVisibleRowCount);
 
                 // 아이템 선택 상태를 커서에 반영
-                itemSlot.SetSelected(isSelected);
+                itemSlot.SetSelected(index == mSelectedItemIndex);
             }
 
             // 선택된 아이템의 설명 갱신

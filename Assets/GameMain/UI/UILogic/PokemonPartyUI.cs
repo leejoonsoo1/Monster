@@ -68,16 +68,13 @@ namespace Monster
 
             mUIComponent = GameEntry.GetComponent<UIComponent>();
 
-            // 포켓몬 선택 상태 초기화
-            mSelectedPokemonIndex   = -1;
-            mPartyCount             = 0;
+            // 프리팹에 연결되지 않은 UI 참조 자동 연결
+            BindMissingPartyViews();
 
-            if (mMessageLabel != null)
-            {
-                mMessageLabel.text = "포켓몬을 선택하세요.";
-            }
-
+            // 소지 포켓몬 정보 출력
             RefreshParty();
+
+            Log.Info("PokemonPartyUI : OnOpen");
         }
 
         // 포켓몬 파티 UI 입력 처리
@@ -85,6 +82,7 @@ namespace Monster
         {
             base.OnUpdate(elapseSeconds, realElapseSeconds);
 
+            // 파티 UI 종료
             if (Input.GetKeyDown(KeyCode.X) == true)
             {
                 ClosePartyUI();
@@ -92,8 +90,159 @@ namespace Monster
                 return;
             }
 
-            // 포켓몬 선택 입력 처리
+            // 파티 데이터 로딩 완료 후 목록 갱신
+            if (mPartyCount == 0)
+            {
+                RPGGame game = RPGGame.Instance;
+
+                if (game != null && game.PokemonPartyManager != null && game.PokemonPartyManager.Count > 0)
+                {
+                    RefreshParty();
+                }
+
+                return;
+            }
+
+            // 방향키 입력 처리
             UpdatePokemonSelection();
+        }
+
+        // 포켓몬 파티 슬롯 및 메세지 라벨 연결
+        private void BindMissingPartyViews()
+        {
+            if (mPartySlots == null || mPartySlots.Length < PokemonPartyManager.MaxPartyCount)
+            {
+                System.Array.Resize(ref mPartySlots, PokemonPartyManager.MaxPartyCount);
+            }
+
+            // 비활성 오브젝트를 포함한 프리팹 내부 검색
+            Transform[] children = GetComponentsInChildren<Transform>(true);
+
+            // 하단 안내 메시지 연결
+            if (mMessageLabel == null)
+            {
+                Transform window = FindPartyObject(children, "MessageWindow");
+
+                if (window != null)
+                {
+                    mMessageLabel = FindView<TMP_Text>(window, "MessageLabel");
+                }
+            }
+
+            // 소지 포켓몬 슬롯 연결
+            for (int index = 0; index < mPartySlots.Length; index++)
+            {
+                if (mPartySlots[index] == null)
+                {
+                    mPartySlots[index] = new PartySlotView();
+                }
+
+                PartySlotView slot = mPartySlots[index];
+
+                string slotName = $"PartySlot{index + 1}";
+
+                if (slot.mRoot == null)
+                {
+                    Transform root = FindPartyObject(children, slotName);
+
+                    if (root == null)
+                    {
+                        Log.Warning($"PokemonPartyUI : {slotName}을 찾을 수 없습니다.");
+
+                        continue;
+                    }
+
+                    slot.mRoot = root.gameObject;
+                }
+
+                // 개별 슬롯 내부 UI 연결
+                BindSlotViews(slot);
+            }
+        }
+
+        // 오브젝트 이름으로 파티 UI 구성 요소 검색
+        private static Transform FindPartyObject(Transform[] children, string objectName)
+        {
+            foreach (Transform child in children)
+            {
+                if (child.name == objectName)
+                {
+                    return child;
+                }
+            }
+
+            return null;
+        }
+
+        // 지정한 경로에 있는 UI 컴포넌트 조회
+        private static T FindView<T>(Transform parent, string path) where T : Component
+        {
+            Transform child = parent.Find(path);
+
+            if (child == null)
+            {
+                return null;
+            }
+
+            return child.GetComponent<T>();
+        }
+
+        // 개별 포켓몬 슬롯 내부 UI 연결
+        private static void BindSlotViews(PartySlotView slot)
+        {
+            Transform root = slot.mRoot.transform;
+
+            // 선택 이미지
+            if (slot.mSelected == null)
+            {
+                Transform selected = root.Find("Selected");
+
+                if (selected != null)
+                {
+                    slot.mSelected = selected.gameObject;
+                }
+            }
+
+            // 포켓몬 아이콘
+            if (slot.mPokemonIcon == null)
+            {
+                slot.mPokemonIcon = FindView<Image>(root, "PokemonIcon");
+            }
+
+            // 포켓몬 이름
+            if (slot.mNameLabel == null)
+            {
+                slot.mNameLabel = FindView<TMP_Text>(root, "NameLabel");
+            }
+
+            // 레벨
+            if (slot.mLevelLabel == null)
+            {
+                slot.mLevelLabel = FindView<TMP_Text>(root, "LevelLabel");
+            }
+
+            // 성별
+            if (slot.mGenderLabel == null)
+            {
+                slot.mGenderLabel = FindView<TMP_Text>(root, "GenderLabel");
+            }
+
+            // 체력 수치
+            if (slot.mHPLabel == null)
+            {
+                slot.mHPLabel = FindView<TMP_Text>(root, "HPLabel");
+            }
+
+            // 체력 게이지
+            if (slot.mHPFill == null)
+            {
+                slot.mHPFill = FindView<Image>(root, "HPTrack/HPBar/HPFill");
+            }
+
+            if (slot.mSelected == null || slot.mNameLabel == null || slot.mHPLabel == null)
+            {
+                Log.Warning($"PokemonPartyUI : {root.name}의 UI 연결을 확인하세요.");
+            }
         }
 
         private void UpdatePokemonSelection()
@@ -122,9 +271,10 @@ namespace Monster
         }
         
         // 현재 선택된 포켓몬을 변경합니다.
-        private void ChangeSelectedPoekmon(int direction)
+        private void ChangeSelectedPokemon(int direction)
         {
-            if (mPartyCount == 0 || mSelectedPokemonIndex < 0)
+            // 파티가 비어 있으면 선택을 변경하지 않습니다.
+            if (mPartyCount <= 0)
             {
                 return;
             }
@@ -204,6 +354,9 @@ namespace Monster
             }
 
             mPartyCount = Mathf.Min(partyManager.Count, mPartySlots.Length);
+
+            // 실제 데이터가 연결된 슬롯 개수
+            int idsplayedCount = 0;
 
             // 파티의 포켓몬 데이터를 각 슬롯에 전달
             for (int index = 0; index < mPartySlots.Length;index++)

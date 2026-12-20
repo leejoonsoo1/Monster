@@ -41,6 +41,9 @@ namespace Monster
         {
             base.OnOpen(userData);
 
+            // 비동기 로딩 중 정렬되지 않은 슬롯이 겹쳐 보이지 않도록 숨김
+            Visible = false;
+
             OpenData openData = userData as OpenData;
 
             if (openData == null)
@@ -109,6 +112,24 @@ namespace Monster
             {
                 mItemCount.text = $"x{mItemData.Count}";
             }
+        }
+
+        // 해상도에 맞춰 목록 상단부터 같은 높이로 슬롯 배치
+        public void SetRow(int row, int visibleRowCount)
+        {
+            if (row < 0 || row >= visibleRowCount)
+            {
+                Visible = false;
+                return;
+            }
+
+            RectTransform rect = (RectTransform)transform;
+            float rowHeight = 1f / visibleRowCount;
+            rect.anchorMin = new Vector2(0f, 1f - (row + 1) * rowHeight);
+            rect.anchorMax = new Vector2(1f, 1f - row * rowHeight);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            Visible = true;
         }
 
         // 아이템 선택 상태를 커서에 반영
